@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
   Camera,
@@ -8,6 +9,8 @@ import {
   ClipboardCheck,
   Database,
   History,
+  LayoutGrid,
+  Plus,
   Send,
   ShieldCheck,
   Truck,
@@ -19,84 +22,90 @@ import {
   submitTruckCheck,
 } from '../db/database';
 import { useAppContext } from '../context/AppContext';
+import { ApparatusDiagramSvg } from '../components/apparatus/ApparatusDiagramSvg';
+import { getEffectiveApparatusZones } from '../components/apparatus/apparatusLayouts';
 import type {
+  Apparatus,
   CheckItemResult,
   CheckItemStatus,
-  CompartmentZone,
+  CustomCompartmentZone,
+  ScbaPakCheckEntry,
   TruckCheckSubmission,
 } from '../types/models';
 
-const ZONES: {
-  id: CompartmentZone;
-  label: string;
-  short: string;
-  stagingGuide: string;
-}[] = [
-  {
-    id: 'CAB_CHASSIS',
-    label: 'Cab & Chassis / SCBA',
-    short: 'Cab & SCBA',
-    stagingGuide: '4x SCBA packs in seat brackets (>4,200 PSI), TIC on officer dash charger, portable radios seated.',
-  },
-  {
-    id: 'PUMP_PANEL',
-    label: 'Pump Panel & Gauges',
-    short: 'Pump Panel',
-    stagingGuide: 'Caps hand-tight, relief valve set, primer oil full, tank-to-pump & drain valves closed.',
-  },
-  {
-    id: 'DRIVER_SIDE',
-    label: 'Driver Side — Saws & Forcible Entry',
-    short: 'Driver Side',
-    stagingGuide: 'L1: Irons (Halligan + Flathead), sledge, bolt cutters. L2: K12 & Chainsaw (full 50:1 mix & bar oil), spare blades.',
-  },
-  {
-    id: 'OFFICER_SIDE',
-    label: 'Officer Side — BLS Jump Bag & AED Seal',
-    short: 'Officer / BLS',
-    stagingGuide: 'R1: Standard BLS Jump Bag (red tamper seal intact), AED (green Ready indicator & seal intact), spare pads. Non-clinical inventory only.',
-  },
-  {
-    id: 'REAR_HOSEBED',
-    label: 'Rear Hosebed & Crosslays',
-    short: 'Hosebed',
-    stagingGuide: 'Crosslays 1 & 2 (200ft 1-3/4") flat-loaded w/ fog nozzles, 5" LDH supply bed dry & coupled, hydrant bag on tailboard.',
-  },
-  {
-    id: 'ROOF_LADDERS',
-    label: 'Ground Ladders & Roof Tools',
-    short: 'Ladders',
-    stagingGuide: '24ft Extension, 14ft Roof Ladder, 10ft Attic Ladder locked in rack; 6ft & 10ft pike poles latched.',
-  },
-];
+const DEFAULT_ITEMS_BY_ZONE: Record<string, Omit<CheckItemResult, 'status' | 'note' | 'zone'>[]> = {
+  CAB_CHASSIS: [
+    { id: 'cab-1', category: 'CAB_CHASSIS', label: 'Fluid Levels, Air Brakes (120 PSI) & Shoreline Auto-Eject' },
+    { id: 'cab-2', category: 'LIGHTS_COMMS', label: 'Warning Lights, Q-Siren, Mobile Radio & MDT Tablet' },
+    { id: 'cab-3', category: 'SCBA_PPE', label: 'Thermal Imager (TIC), Cab Chargers & Seat Belts' },
+  ],
+  PUMP_PANEL: [
+    { id: 'pmp-1', category: 'PUMP_AERIAL', label: 'Pump Shift Engagement, Primer Oil & Tank-to-Pump Valve' },
+    { id: 'pmp-2', category: 'PUMP_AERIAL', label: 'Discharge Gauges, Intake Screens & Pressure Governor' },
+  ],
+  DRIVER_SIDE: [
+    { id: 'drv-1', category: 'COMPARTMENTS', label: 'Chainsaw & K12 Rotary Saw — Fresh Fuel, Bar Oil & Starts Clean' },
+    { id: 'drv-2', category: 'COMPARTMENTS', label: 'Set of Irons (Halligan/Axe), Sledge, Bolt Cutters & Cribbing' },
+    { id: 'drv-3', category: 'SCBA_PPE', label: 'Spare SCBA Cylinders, RIT Pack & 4-Gas Meter Calibrated' },
+  ],
+  OFFICER_SIDE: [
+    { id: 'off-1', category: 'BLS_SEAL', label: 'Standard BLS Medical Jump Bag — Exterior Tamper Seal Intact' },
+    { id: 'off-2', category: 'BLS_SEAL', label: 'AED Readiness Indicator Green, Battery OK & Pad Seal Intact' },
+    { id: 'off-3', category: 'COMPARTMENTS', label: 'Salvage Covers, Extinguishers (ABC/Water Can) & Hand Lights' },
+  ],
+  REAR_HOSEBED: [
+    { id: 'hos-1', category: 'COMPARTMENTS', label: 'Crosslays / Preconnects / Booster Reel — Clean Load & Nozzle Bail Free' },
+    { id: 'hos-2', category: 'COMPARTMENTS', label: 'Supply Hose, Hydrant Wrench Bag, Wye & Adapters' },
+  ],
+  ROOF_LADDERS: [
+    { id: 'lad-1', category: 'COMPARTMENTS', label: 'Ground / Aerial Ladders — Halyards, Heat Sensors & Locks' },
+    { id: 'lad-2', category: 'COMPARTMENTS', label: 'Pike Poles, Roof Hooks & Hard Suction Strainer' },
+  ],
+};
 
-const DEFAULT_CHECKLIST_ITEMS: Omit<CheckItemResult, 'status' | 'note'>[] = [
-  // CAB & CHASSIS
-  { id: 'cab-1', zone: 'CAB_CHASSIS', category: 'CAB_CHASSIS', label: 'Fluid Levels, Air Brakes (120 PSI) & Shoreline Auto-Eject' },
-  { id: 'cab-2', zone: 'CAB_CHASSIS', category: 'LIGHTS_COMMS', label: 'Warning Lights, Q-Siren, Mobile Radio & MDT Tablet' },
-  { id: 'cab-3', zone: 'CAB_CHASSIS', category: 'SCBA_PPE', label: 'SCBA Cylinders (>4,200 PSI), PASS Devices & Thermal Imager (TIC)' },
-  // PUMP PANEL
-  { id: 'pmp-1', zone: 'PUMP_PANEL', category: 'PUMP_AERIAL', label: 'Pump Shift Engagement, Primer Oil & Tank-to-Pump Valve' },
-  { id: 'pmp-2', zone: 'PUMP_PANEL', category: 'PUMP_AERIAL', label: 'Discharge Gauges, Intake Screens & Pressure Governor' },
-  // DRIVER SIDE
-  { id: 'drv-1', zone: 'DRIVER_SIDE', category: 'COMPARTMENTS', label: 'Chainsaw & K12 Rotary Saw — Fresh Fuel, Bar Oil & Starts Clean' },
-  { id: 'drv-2', zone: 'DRIVER_SIDE', category: 'COMPARTMENTS', label: 'Set of Irons (Halligan/Axe), Sledge, Bolt Cutters & Cribbing' },
-  { id: 'drv-3', zone: 'DRIVER_SIDE', category: 'SCBA_PPE', label: 'Spare SCBA Cylinders, RIT Pack & 4-Gas Meter Calibrated' },
-  // OFFICER SIDE (BLS Jump Bag & AED Seal ONLY — No Controlled Substances)
-  { id: 'off-1', zone: 'OFFICER_SIDE', category: 'BLS_SEAL', label: 'Standard BLS Medical Jump Bag — Exterior Tamper Seal Intact' },
-  { id: 'off-2', zone: 'OFFICER_SIDE', category: 'BLS_SEAL', label: 'AED Readiness Indicator Green, Battery OK & Pad Seal Intact' },
-  { id: 'off-3', zone: 'OFFICER_SIDE', category: 'COMPARTMENTS', label: 'Salvage Covers, Extinguishers (ABC/Water Can) & Hand Lights' },
-  // REAR HOSEBED
-  { id: 'hos-1', zone: 'REAR_HOSEBED', category: 'COMPARTMENTS', label: 'Crosslays & Rear Preconnects — Clean Load & Nozzle Bail Free' },
-  { id: 'hos-2', zone: 'REAR_HOSEBED', category: 'COMPARTMENTS', label: '5" LDH Supply Hose, Hydrant Wrench Bag, Wye & Storz Adapters' },
-  // ROOF & LADDERS
-  { id: 'lad-1', zone: 'ROOF_LADDERS', category: 'COMPARTMENTS', label: '24ft Extension, 14ft Roof & 10ft Attic Ladders — Halyards & Locks' },
-  { id: 'lad-2', zone: 'ROOF_LADDERS', category: 'COMPARTMENTS', label: 'Pike Poles, New York Roof Hooks & Hard Suction Strainer' },
-];
+function buildChecklistForZones(zones: CustomCompartmentZone[]): CheckItemResult[] {
+  const result: CheckItemResult[] = [];
+  for (const z of zones) {
+    const preset = DEFAULT_ITEMS_BY_ZONE[z.id];
+    if (preset) {
+      for (const p of preset) {
+        result.push({ ...p, zone: z.id, status: 'PASS', note: '' });
+      }
+    } else {
+      result.push({
+        id: `${z.id}-1`,
+        zone: z.id,
+        category: 'COMPARTMENTS',
+        label: `${z.label} — Inventory Complete, Clean & Staged Properly`,
+        status: 'PASS',
+        note: '',
+      });
+    }
+  }
+  return result;
+}
 
-function makeFreshChecklist(): CheckItemResult[] {
-  return DEFAULT_CHECKLIST_ITEMS.map((item) => ({
-    ...item,
+function buildScbaEntriesForRig(rig: Apparatus | null): ScbaPakCheckEntry[] {
+  const assigned = rig?.assignedScbaPaks ?? [];
+  if (assigned.length === 0) {
+    return [
+      {
+        seatPosition: 'Officer Seat',
+        defaultPakNumber: 'PAK-001',
+        inspectedPakNumber: 'PAK-001',
+        psi: 4500,
+        passDeviceOk: true,
+        status: 'PASS',
+        note: '',
+      },
+    ];
+  }
+  return assigned.map((p) => ({
+    seatPosition: p.seatPosition,
+    defaultPakNumber: p.pakNumber,
+    inspectedPakNumber: p.pakNumber,
+    psi: 4500,
+    passDeviceOk: true,
     status: 'PASS',
     note: '',
   }));
@@ -120,76 +129,77 @@ export function ApparatusChecksPage() {
   );
 
   const [selectedRigId, setSelectedRigId] = useState<string>('');
-  const [selectedZone, setSelectedZone] = useState<CompartmentZone>('CAB_CHASSIS');
+  const selectedRig =
+    filteredApparatus.find((r) => r.id === selectedRigId) ?? filteredApparatus[0] ?? null;
+
+  const activeZones = getEffectiveApparatusZones(selectedRig);
+
+  const [selectedZoneId, setSelectedZoneId] = useState<string>(activeZones[0]?.id ?? 'CAB_CHASSIS');
   const [checkType, setCheckType] = useState<TruckCheckSubmission['checkType']>('DAILY');
   const [mileage, setMileage] = useState(0);
   const [engineHours, setEngineHours] = useState(0);
   const [pumpHours, setPumpHours] = useState(0);
   const [fuelLevelPct, setFuelLevelPct] = useState(95);
   const [waterTankPct, setWaterTankPct] = useState(100);
-  const [items, setItems] = useState<CheckItemResult[]>(() => makeFreshChecklist());
-  const [verifiedZones, setVerifiedZones] = useState<Set<CompartmentZone>>(() => new Set());
+  const [items, setItems] = useState<CheckItemResult[]>(() => buildChecklistForZones(activeZones));
+  const [scbaEntries, setScbaEntries] = useState<ScbaPakCheckEntry[]>(() =>
+    buildScbaEntriesForRig(selectedRig)
+  );
+  const [verifiedZones, setVerifiedZones] = useState<Set<string>>(() => new Set());
   const [autoCreateWO, setAutoCreateWO] = useState(true);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const photoInputRef = useRef<HTMLInputElement>(null);
 
-  const selectedRig =
-    filteredApparatus.find((r) => r.id === selectedRigId) ?? filteredApparatus[0] ?? null;
-
   useEffect(() => {
     if (selectedRig) {
+      const rigZones = getEffectiveApparatusZones(selectedRig);
       setSelectedRigId(selectedRig.id);
+      setSelectedZoneId(rigZones[0]?.id ?? 'CAB_CHASSIS');
       setMileage(selectedRig.mileage);
       setEngineHours(selectedRig.engineHours);
       setPumpHours(selectedRig.pumpHours);
+      setItems(buildChecklistForZones(rigZones));
+      setScbaEntries(buildScbaEntriesForRig(selectedRig));
       setVerifiedZones(new Set());
     }
-  }, [selectedRig?.id]);
+  }, [selectedRig?.id, selectedRig?.customLayoutZones?.length, selectedRig?.assignedScbaPaks?.length]);
 
-  const zoneItems = items.filter((i) => i.zone === selectedZone);
-  const activeZoneMeta = ZONES.find((z) => z.id === selectedZone) ?? ZONES[0];
+  const zoneItems = items.filter((i) => i.zone === selectedZoneId);
+  const activeZoneMeta = activeZones.find((z) => z.id === selectedZoneId) ?? activeZones[0];
 
   const activeCompartmentConfig = selectedRig
-    ? compartmentConfigs.find((c) => c.id === `${selectedRig.id}::${selectedZone}`)
+    ? compartmentConfigs.find((c) => c.id === `${selectedRig.id}::${selectedZoneId}`)
     : undefined;
 
-  const getZoneState = (zone: CompartmentZone): 'DEFICIENT' | 'VERIFIED' | 'PENDING' => {
-    const zItems = items.filter((i) => i.zone === zone);
+  const getZoneState = (zoneId: string): 'DEFICIENT' | 'VERIFIED' | 'PENDING' => {
+    const zItems = items.filter((i) => i.zone === zoneId);
     if (zItems.some((i) => i.status === 'DEFICIENT')) return 'DEFICIENT';
-    if (verifiedZones.has(zone)) return 'VERIFIED';
+    if (verifiedZones.has(zoneId)) return 'VERIFIED';
     return 'PENDING';
-  };
-
-  const getZoneFill = (zone: CompartmentZone, isSelected: boolean): string => {
-    const st = getZoneState(zone);
-    if (st === 'DEFICIENT') return isSelected ? '#e11d48' : '#be123c';
-    if (st === 'VERIFIED') return isSelected ? '#10b981' : '#059669';
-    return isSelected ? '#f59e0b' : '#334155';
   };
 
   const handlePassAllInCompartment = () => {
     setItems((prev) =>
-      prev.map((it) => (it.zone === selectedZone ? { ...it, status: 'PASS', note: '' } : it))
+      prev.map((it) => (it.zone === selectedZoneId ? { ...it, status: 'PASS', note: '' } : it))
     );
     setVerifiedZones((prev) => {
       const next = new Set(prev);
-      next.add(selectedZone);
+      next.add(selectedZoneId);
       return next;
     });
 
-    // Auto-advance to next unverified zone for fast bay walk-around
-    const idx = ZONES.findIndex((z) => z.id === selectedZone);
-    const nextZone = ZONES[(idx + 1) % ZONES.length];
-    if (nextZone) setSelectedZone(nextZone.id);
+    const idx = activeZones.findIndex((z) => z.id === selectedZoneId);
+    const nextZone = activeZones[(idx + 1) % activeZones.length];
+    if (nextZone) setSelectedZoneId(nextZone.id);
   };
 
   const updateItemStatus = (id: string, status: CheckItemStatus) => {
     setItems((prev) => prev.map((it) => (it.id === id ? { ...it, status } : it)));
     setVerifiedZones((prev) => {
       const next = new Set(prev);
-      next.add(selectedZone);
+      next.add(selectedZoneId);
       return next;
     });
   };
@@ -199,15 +209,15 @@ export function ApparatusChecksPage() {
   };
 
   const handleUploadStagingPhoto = (file: File) => {
-    if (!selectedRig) return;
+    if (!selectedRig || !activeZoneMeta) return;
     const reader = new FileReader();
     reader.onload = async () => {
       const dataUrl = typeof reader.result === 'string' ? reader.result : '';
       if (!dataUrl) return;
       await saveCompartmentConfig({
-        id: `${selectedRig.id}::${selectedZone}`,
+        id: `${selectedRig.id}::${selectedZoneId}`,
         apparatusId: selectedRig.id,
-        zone: selectedZone,
+        zone: selectedZoneId,
         stagingPhotoUrl: dataUrl,
         stagingNotes: activeCompartmentConfig?.stagingNotes ?? activeZoneMeta.stagingGuide,
         updatedAt: new Date().toISOString(),
@@ -216,7 +226,9 @@ export function ApparatusChecksPage() {
     reader.readAsDataURL(file);
   };
 
-  const deficiencyCount = items.filter((i) => i.status === 'DEFICIENT').length;
+  const scbaDeficiencies = scbaEntries.filter((s) => s.status === 'DEFICIENT').length;
+  const deficiencyCount =
+    items.filter((i) => i.status === 'DEFICIENT').length + scbaDeficiencies;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -226,6 +238,17 @@ export function ApparatusChecksPage() {
 
     try {
       const now = new Date().toISOString();
+      const scbaDeficiencyItems: CheckItemResult[] = scbaEntries
+        .filter((s) => s.status === 'DEFICIENT')
+        .map((s, idx) => ({
+          id: `scba-def-${idx}`,
+          zone: 'CAB_CHASSIS',
+          category: 'SCBA_PPE',
+          label: `SCBA ${s.inspectedPakNumber} (${s.seatPosition})`,
+          status: 'DEFICIENT',
+          note: s.note || `PSI: ${s.psi} • PASS OK: ${s.passDeviceOk ? 'Yes' : 'No'}`,
+        }));
+
       const submission: TruckCheckSubmission = {
         id: generateId('chk'),
         apparatusId: selectedRig.id,
@@ -241,7 +264,8 @@ export function ApparatusChecksPage() {
         pumpHours,
         fuelLevelPct,
         waterTankPct,
-        items,
+        items: [...items, ...scbaDeficiencyItems],
+        scbaInspections: scbaEntries,
         deficiencyCount,
         overallStatus: deficiencyCount > 0 ? 'DEFICIENCIES_LOGGED' : 'PASSED',
         updatedAt: now,
@@ -249,13 +273,14 @@ export function ApparatusChecksPage() {
 
       const { createdWorkOrders } = await submitTruckCheck(submission, autoCreateWO);
       setFeedback(
-        `${selectedRig.unitDesignator} ${checkType.toLowerCase()} check saved offline in IndexedDB! Meters updated${
+        `${selectedRig.unitDesignator} ${checkType.toLowerCase()} check saved offline (${scbaEntries.length} SCBA PAK #s logged)${
           createdWorkOrders > 0
             ? ` and ${createdWorkOrders} maintenance work order(s) auto-created.`
             : ' with zero deficiencies.'
         }`
       );
-      setItems(makeFreshChecklist());
+      setItems(buildChecklistForZones(activeZones));
+      setScbaEntries(buildScbaEntriesForRig(selectedRig));
       setVerifiedZones(new Set());
     } finally {
       setSubmitting(false);
@@ -267,52 +292,61 @@ export function ApparatusChecksPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header + Offline Bay Guarantee Badge */}
+      {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#C81E1E] dark:text-amber-400">
             <ClipboardCheck className="h-4 w-4" />
-            <span>Zero-Click Compartment Staging &amp; BLS Seal Check</span>
+            <span>Apparatus-Specific Layouts, SCBA PAK # Notation &amp; BLS Seal Check</span>
           </div>
-          <h2 className="mt-1 text-2xl font-black tracking-tight text-slate-900 dark:text-white">
+          <h2 className="mt-1 text-2xl font-black tracking-tight text-[#0F172A] dark:text-white">
             Apparatus Checks
           </h2>
         </div>
 
-        <div className="inline-flex items-center gap-2 self-start rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
-          <Database className="h-4 w-4" />
-          <span>100% Offline IndexedDB Bay Storage</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to="/admin?tab=fleet"
+            className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#B5C7D3] bg-white px-3 py-1.5 text-xs font-bold text-[#182633] hover:bg-[#F2F6F9] dark:border-[#334E61] dark:bg-[#182633] dark:text-slate-100"
+          >
+            <LayoutGrid className="h-3.5 w-3.5 text-[#4A7C9B]" />
+            Customize Rig Layouts &amp; PAKs
+          </Link>
+          <div className="inline-flex items-center gap-1.5 rounded-[4px] border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
+            <Database className="h-3.5 w-3.5" />
+            <span>Offline IndexedDB</span>
+          </div>
         </div>
       </div>
 
-      {/* Quick 1-Tap Rig Pill Selector (No Buried Dropdowns) */}
+      {/* Quick 1-Tap Rig Pill Selector */}
       <div className="flex flex-wrap items-center gap-2">
         {filteredApparatus.map((rig) => (
           <button
             key={rig.id}
             type="button"
             onClick={() => setSelectedRigId(rig.id)}
-            className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition ${
+            className={`inline-flex items-center gap-2 rounded-[4px] border px-3.5 py-2 text-xs font-extrabold transition ${
               selectedRig?.id === rig.id
-                ? 'border-amber-500 bg-amber-500 text-slate-950 shadow-sm'
-                : 'border-slate-300 bg-white text-slate-700 hover:border-amber-500/50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200'
+                ? 'border-[#C81E1E] bg-[#C81E1E] text-white shadow-xs'
+                : 'border-[#B5C7D3] bg-white text-[#182633] hover:border-[#C81E1E]/50 dark:border-[#334E61] dark:bg-[#182633] dark:text-slate-200'
             }`}
           >
             <Truck className="h-4 w-4" />
             <span>{rig.unitDesignator}</span>
-            <span className="font-mono-tabular opacity-75">({rig.radioId})</span>
+            <span className="font-mono-tabular opacity-80">({rig.type})</span>
           </button>
         ))}
 
-        <div className="ml-auto flex gap-1 rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+        <div className="ml-auto flex gap-1 rounded-[4px] border border-[#B5C7D3] bg-white p-1 dark:border-[#334E61] dark:bg-[#182633]">
           {(['DAILY', 'WEEKLY', 'POST_INCIDENT'] as const).map((t) => (
             <button
               key={t}
               type="button"
               onClick={() => setCheckType(t)}
-              className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+              className={`rounded-[3px] px-2.5 py-1 text-[11px] font-bold transition ${
                 checkType === t
-                  ? 'bg-amber-500 text-slate-950'
+                  ? 'bg-[#182633] text-white dark:bg-amber-500 dark:text-slate-950'
                   : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
               }`}
             >
@@ -330,192 +364,56 @@ export function ApparatusChecksPage() {
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Interactive SVG Apparatus Diagram (Immediate Entry Point) */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/90">
+        {/* Apparatus-Specific Interactive SVG Schematic */}
+        <div className="rounded-2xl border border-[#C6D4DE] bg-white p-5 shadow-sm dark:border-[#263B4D] dark:bg-[#182633]">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
-                Interactive Apparatus Compartment Map — {selectedRig?.unitDesignator}
+              <h3 className="text-sm font-extrabold uppercase tracking-wider text-[#0F172A] dark:text-white">
+                {selectedRig?.unitDesignator} ({selectedRig?.type}) — Interactive Compartment Map
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Tap any zone on the schematic to inspect items &amp; view proper staging reference photos ({verifiedZones.size}/{ZONES.length} zones verified).
+                Tailored {selectedRig?.type.toLowerCase()} layout ({verifiedZones.size}/{activeZones.length} zones verified). Customize in Admin → Fleet Setup.
               </p>
             </div>
             <div className="flex items-center gap-3 text-[11px] font-bold">
-              <span className="inline-flex items-center gap-1 text-emerald-500">
+              <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
                 <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Verified
               </span>
-              <span className="inline-flex items-center gap-1 text-amber-500">
+              <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
                 <span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> Active
               </span>
-              <span className="inline-flex items-center gap-1 text-rose-500">
+              <span className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400">
                 <span className="h-2.5 w-2.5 rounded-full bg-rose-500" /> Deficient
               </span>
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-            {/* Top-Down SVG Schematic */}
-            <div className="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-slate-950 p-4 lg:col-span-5 dark:border-slate-800">
-              <svg
-                viewBox="0 0 460 220"
-                className="h-auto w-full max-w-md select-none"
-                role="img"
-                aria-label="Interactive Fire Apparatus Compartment Diagram"
-              >
-                {/* Chassis Outline */}
-                <rect x="16" y="34" width="428" height="152" rx="18" fill="#0f172a" stroke="#475569" strokeWidth="2.5" />
-                {/* Wheels */}
-                <rect x="78" y="22" width="44" height="12" rx="4" fill="#1e293b" />
-                <rect x="78" y="186" width="44" height="12" rx="4" fill="#1e293b" />
-                <rect x="310" y="22" width="54" height="12" rx="4" fill="#1e293b" />
-                <rect x="310" y="186" width="54" height="12" rx="4" fill="#1e293b" />
+            <div className="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-[#0F172A] p-4 lg:col-span-5 dark:border-[#263B4D]">
+              <ApparatusDiagramSvg
+                apparatusType={selectedRig?.type ?? 'ENGINE'}
+                zones={activeZones}
+                selectedZoneId={selectedZoneId}
+                onSelectZone={setSelectedZoneId}
+                getZoneState={getZoneState}
+              />
 
-                {/* 1. CAB & CHASSIS (Front Left) */}
-                <g onClick={() => setSelectedZone('CAB_CHASSIS')} className="cursor-pointer">
-                  <rect
-                    x="24"
-                    y="44"
-                    width="112"
-                    height="132"
-                    rx="12"
-                    fill={getZoneFill('CAB_CHASSIS', selectedZone === 'CAB_CHASSIS')}
-                    stroke="#f8fafc"
-                    strokeWidth={selectedZone === 'CAB_CHASSIS' ? 3 : 1}
-                    opacity="0.92"
-                  />
-                  <text x="80" y="106" textAnchor="middle" fill="#fff" fontSize="12" fontWeight="800">
-                    CAB &amp; SCBA
-                  </text>
-                  <text x="80" y="122" textAnchor="middle" fill="#e2e8f0" fontSize="9" fontWeight="600">
-                    Brakes • TIC • PASS
-                  </text>
-                </g>
-
-                {/* 2. PUMP PANEL (Mid) */}
-                <g onClick={() => setSelectedZone('PUMP_PANEL')} className="cursor-pointer">
-                  <rect
-                    x="144"
-                    y="44"
-                    width="58"
-                    height="132"
-                    rx="8"
-                    fill={getZoneFill('PUMP_PANEL', selectedZone === 'PUMP_PANEL')}
-                    stroke="#f8fafc"
-                    strokeWidth={selectedZone === 'PUMP_PANEL' ? 3 : 1}
-                    opacity="0.92"
-                  />
-                  <text
-                    x="173"
-                    y="112"
-                    textAnchor="middle"
-                    fill="#fff"
-                    fontSize="11"
-                    fontWeight="800"
-                    transform="rotate(-90 173 112)"
-                  >
-                    PUMP PANEL
-                  </text>
-                </g>
-
-                {/* 3. DRIVER SIDE COMPARTMENTS (Top Side) */}
-                <g onClick={() => setSelectedZone('DRIVER_SIDE')} className="cursor-pointer">
-                  <rect
-                    x="210"
-                    y="44"
-                    width="156"
-                    height="40"
-                    rx="7"
-                    fill={getZoneFill('DRIVER_SIDE', selectedZone === 'DRIVER_SIDE')}
-                    stroke="#f8fafc"
-                    strokeWidth={selectedZone === 'DRIVER_SIDE' ? 3 : 1}
-                    opacity="0.92"
-                  />
-                  <text x="288" y="68" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="800">
-                    DRIVER SIDE • SAWS / IRONS
-                  </text>
-                </g>
-
-                {/* 4. ROOF & LADDERS (Center Spine) */}
-                <g onClick={() => setSelectedZone('ROOF_LADDERS')} className="cursor-pointer">
-                  <rect
-                    x="210"
-                    y="90"
-                    width="156"
-                    height="40"
-                    rx="7"
-                    fill={getZoneFill('ROOF_LADDERS', selectedZone === 'ROOF_LADDERS')}
-                    stroke="#f8fafc"
-                    strokeWidth={selectedZone === 'ROOF_LADDERS' ? 3 : 1}
-                    opacity="0.92"
-                  />
-                  <text x="288" y="114" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="800">
-                    LADDERS &amp; ROOF TOOLS
-                  </text>
-                </g>
-
-                {/* 5. OFFICER SIDE COMPARTMENTS (Bottom Side — BLS Seal) */}
-                <g onClick={() => setSelectedZone('OFFICER_SIDE')} className="cursor-pointer">
-                  <rect
-                    x="210"
-                    y="136"
-                    width="156"
-                    height="40"
-                    rx="7"
-                    fill={getZoneFill('OFFICER_SIDE', selectedZone === 'OFFICER_SIDE')}
-                    stroke="#f8fafc"
-                    strokeWidth={selectedZone === 'OFFICER_SIDE' ? 3 : 1}
-                    opacity="0.92"
-                  />
-                  <text x="288" y="160" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="800">
-                    OFFICER • BLS BAG / AED SEAL
-                  </text>
-                </g>
-
-                {/* 6. REAR HOSEBED & TAILBOARD */}
-                <g onClick={() => setSelectedZone('REAR_HOSEBED')} className="cursor-pointer">
-                  <rect
-                    x="374"
-                    y="44"
-                    width="62"
-                    height="132"
-                    rx="10"
-                    fill={getZoneFill('REAR_HOSEBED', selectedZone === 'REAR_HOSEBED')}
-                    stroke="#f8fafc"
-                    strokeWidth={selectedZone === 'REAR_HOSEBED' ? 3 : 1}
-                    opacity="0.92"
-                  />
-                  <text
-                    x="405"
-                    y="112"
-                    textAnchor="middle"
-                    fill="#fff"
-                    fontSize="11"
-                    fontWeight="800"
-                    transform="rotate(-90 405 112)"
-                  >
-                    HOSEBED
-                  </text>
-                </g>
-              </svg>
-
-              {/* Quick Zone Pills Below SVG */}
               <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-                {ZONES.map((z) => {
+                {activeZones.map((z) => {
                   const st = getZoneState(z.id);
                   return (
                     <button
                       key={z.id}
                       type="button"
-                      onClick={() => setSelectedZone(z.id)}
-                      className={`rounded-lg px-2 py-1 text-[10px] font-bold transition ${
-                        selectedZone === z.id
+                      onClick={() => setSelectedZoneId(z.id)}
+                      className={`rounded px-2 py-1 text-[10px] font-bold transition ${
+                        selectedZoneId === z.id
                           ? 'bg-amber-500 text-slate-950'
                           : st === 'DEFICIENT'
                           ? 'bg-rose-500/20 text-rose-300'
                           : st === 'VERIFIED'
                           ? 'bg-emerald-500/20 text-emerald-300'
-                          : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                          : 'bg-[#1E2F3D] text-slate-200 hover:bg-[#334E61]'
                       }`}
                     >
                       {z.short}
@@ -527,78 +425,80 @@ export function ApparatusChecksPage() {
 
             {/* Active Compartment Checklist + Proper Staging Reference Photo */}
             <div className="space-y-4 lg:col-span-7">
-              {/* Compartment Header + 1-Tap Pass All */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-800 dark:bg-slate-950/70">
-                <div>
-                  <h4 className="text-sm font-black text-slate-900 dark:text-white">
-                    {activeZoneMeta.label}
-                  </h4>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    {zoneItems.length} items in this compartment
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handlePassAllInCompartment}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-extrabold text-slate-950 transition hover:bg-emerald-400"
-                >
-                  <CheckCheck className="h-4 w-4" />
-                  1-Tap Pass All in Compartment
-                </button>
-              </div>
-
-              {/* Proper Staging Reference Photo Card */}
-              <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 sm:flex-row sm:items-center dark:border-slate-800 dark:bg-slate-950/60">
-                <div className="relative flex h-24 w-full shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-300 bg-slate-900 sm:w-36 dark:border-slate-700">
-                  {activeCompartmentConfig?.stagingPhotoUrl ? (
-                    <img
-                      src={activeCompartmentConfig.stagingPhotoUrl}
-                      alt={`${activeZoneMeta.label} proper staging reference`}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex flex-col items-center p-2 text-center text-[10px] font-bold text-slate-400">
-                      <ShieldCheck className="mb-1 h-6 w-6 text-amber-400" />
-                      <span>Staging Reference</span>
-                      <span className="text-[9px] font-normal text-slate-500">Default Guide</span>
+              {activeZoneMeta && (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#F4F6F8] px-4 py-3 dark:border-[#263B4D] dark:bg-[#121D27]">
+                    <div>
+                      <h4 className="text-sm font-black text-[#0F172A] dark:text-white">
+                        {activeZoneMeta.label}
+                      </h4>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        {zoneItems.length} checklist item(s)
+                      </p>
                     </div>
-                  )}
-                </div>
-                <div className="flex-1 space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                      Proper Staging Reference (Probationary / Fill-In Guide)
-                    </span>
                     <button
                       type="button"
-                      onClick={() => photoInputRef.current?.click()}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                      onClick={handlePassAllInCompartment}
+                      className="inline-flex items-center gap-1.5 rounded-[4px] bg-emerald-600 px-3.5 py-2 text-xs font-extrabold text-white transition hover:bg-emerald-500"
                     >
-                      <Camera className="h-3 w-3" />
-                      Upload Bay Photo
+                      <CheckCheck className="h-4 w-4" />
+                      1-Tap Pass All in Compartment
                     </button>
-                    <input
-                      ref={photoInputRef}
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) handleUploadStagingPhoto(file);
-                        e.target.value = '';
-                      }}
-                    />
                   </div>
-                  <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                    {activeCompartmentConfig?.stagingNotes || activeZoneMeta.stagingGuide}
-                  </p>
-                </div>
-              </div>
 
-              {/* Compartment Checklist Items */}
-              <div className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+                  {/* Staging Reference Photo */}
+                  <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-[#F4F6F8] p-3.5 sm:flex-row sm:items-center dark:border-[#263B4D] dark:bg-[#121D27]">
+                    <div className="relative flex h-24 w-full shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-300 bg-[#0F172A] sm:w-36 dark:border-[#334E61]">
+                      {activeCompartmentConfig?.stagingPhotoUrl ? (
+                        <img
+                          src={activeCompartmentConfig.stagingPhotoUrl}
+                          alt={`${activeZoneMeta.label} proper staging`}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex flex-col items-center p-2 text-center text-[10px] font-bold text-slate-400">
+                          <ShieldCheck className="mb-1 h-6 w-6 text-amber-400" />
+                          <span>Staging Reference</span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex-1 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#C81E1E] dark:text-amber-400">
+                          Proper Staging Reference
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => photoInputRef.current?.click()}
+                          className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-100 dark:border-[#334E61] dark:bg-[#182633] dark:text-slate-200"
+                        >
+                          <Camera className="h-3 w-3" />
+                          Upload Bay Photo
+                        </button>
+                        <input
+                          ref={photoInputRef}
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) handleUploadStagingPhoto(file);
+                            e.target.value = '';
+                          }}
+                        />
+                      </div>
+                      <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                        {activeCompartmentConfig?.stagingNotes || activeZoneMeta.stagingGuide}
+                      </p>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/* Checklist Items */}
+              <div className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 dark:divide-[#263B4D] dark:border-[#263B4D]">
                 {zoneItems.map((item) => (
-                  <div key={item.id} className="space-y-2 bg-white p-3.5 dark:bg-slate-900/70">
+                  <div key={item.id} className="space-y-2 bg-white p-3.5 dark:bg-[#121D27]/70">
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                       <div className="flex items-center gap-2">
                         {item.category === 'BLS_SEAL' && (
@@ -610,7 +510,7 @@ export function ApparatusChecksPage() {
                           {item.label}
                         </span>
                       </div>
-                      <div className="inline-flex shrink-0 rounded-lg border border-slate-300 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-950">
+                      <div className="inline-flex shrink-0 rounded-lg border border-slate-300 bg-slate-50 p-0.5 dark:border-[#334E61] dark:bg-[#0F172A]">
                         {(['PASS', 'DEFICIENT', 'NA'] as const).map((st) => (
                           <button
                             key={st}
@@ -631,7 +531,6 @@ export function ApparatusChecksPage() {
                         ))}
                       </div>
                     </div>
-
                     {item.status === 'DEFICIENT' && (
                       <input
                         type="text"
@@ -649,51 +548,188 @@ export function ApparatusChecksPage() {
           </div>
         </div>
 
+        {/* Texas / TCFP Individual SCBA PAK # Inspection Matrix */}
+        <div className="rounded-2xl border border-[#C6D4DE] bg-white p-5 shadow-sm dark:border-[#263B4D] dark:bg-[#182633]">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-extrabold uppercase tracking-wider text-[#C81E1E] dark:text-amber-400">
+                Individual SCBA PAK # Verification (Texas / TCFP &amp; NFPA 1852 Notation)
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Pre-loaded with Admin-assigned default PAK #s for {selectedRig?.unitDesignator}. Manually override any PAK # if a spare pack is on the truck today.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                setScbaEntries((prev) => [
+                  ...prev,
+                  {
+                    seatPosition: `Extra / Spare Pack ${prev.length + 1}`,
+                    defaultPakNumber: '',
+                    inspectedPakNumber: `PAK-SPARE-${prev.length + 1}`,
+                    psi: 4500,
+                    passDeviceOk: true,
+                    status: 'PASS',
+                    note: '',
+                  },
+                ])
+              }
+              className="inline-flex items-center gap-1 rounded-[4px] border border-[#B5C7D3] bg-[#F4F6F8] px-2.5 py-1.5 text-xs font-bold text-[#182633] hover:bg-white dark:border-[#334E61] dark:bg-[#121D27] dark:text-slate-200"
+            >
+              <Plus className="h-3.5 w-3.5" /> Add Pack Row
+            </button>
+          </div>
+
+          <div className="space-y-2">
+            {scbaEntries.map((entry, idx) => {
+              const isOverridden =
+                entry.defaultPakNumber &&
+                entry.inspectedPakNumber.trim() !== entry.defaultPakNumber.trim();
+              return (
+                <div
+                  key={idx}
+                  className="grid grid-cols-1 items-center gap-2.5 rounded-xl border border-slate-200 bg-[#F4F6F8] p-3 md:grid-cols-12 dark:border-[#263B4D] dark:bg-[#121D27]"
+                >
+                  <div className="md:col-span-3">
+                    <div className="text-[10px] font-bold uppercase text-slate-500">
+                      Seat / Bracket
+                    </div>
+                    <div className="text-xs font-bold text-[#0F172A] dark:text-white">
+                      {entry.seatPosition}
+                    </div>
+                  </div>
+
+                  <div className="md:col-span-3">
+                    <div className="flex items-center justify-between">
+                      <label className="text-[10px] font-bold uppercase text-slate-500">
+                        Inspected PAK #
+                      </label>
+                      {isOverridden && (
+                        <span className="rounded bg-amber-500/20 px-1.5 py-0.2 text-[9px] font-black uppercase text-amber-800 dark:text-amber-300">
+                          Override (Def: {entry.defaultPakNumber})
+                        </span>
+                      )}
+                    </div>
+                    <input
+                      type="text"
+                      required
+                      value={entry.inspectedPakNumber}
+                      onChange={(e) =>
+                        setScbaEntries((prev) =>
+                          prev.map((row, i) =>
+                            i === idx ? { ...row, inspectedPakNumber: e.target.value } : row
+                          )
+                        )
+                      }
+                      className="font-mono-tabular mt-0.5 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold dark:border-[#334E61] dark:bg-[#182633]"
+                    />
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <label className="block text-[10px] font-bold uppercase text-slate-500">
+                      Bottle PSI
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={6000}
+                      step={100}
+                      value={entry.psi}
+                      onChange={(e) =>
+                        setScbaEntries((prev) =>
+                          prev.map((row, i) =>
+                            i === idx ? { ...row, psi: Number(e.target.value) } : row
+                          )
+                        )
+                      }
+                      className="font-mono-tabular mt-0.5 w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-bold dark:border-[#334E61] dark:bg-[#182633]"
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-2 md:col-span-2">
+                    <label className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
+                      <input
+                        type="checkbox"
+                        checked={entry.passDeviceOk}
+                        onChange={(e) =>
+                          setScbaEntries((prev) =>
+                            prev.map((row, i) =>
+                              i === idx ? { ...row, passDeviceOk: e.target.checked } : row
+                            )
+                          )
+                        }
+                        className="h-4 w-4 rounded accent-emerald-500"
+                      />
+                      PASS / HUD OK
+                    </label>
+                  </div>
+
+                  <div className="flex justify-end gap-1 md:col-span-2">
+                    {(['PASS', 'DEFICIENT'] as const).map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() =>
+                          setScbaEntries((prev) =>
+                            prev.map((row, i) => (i === idx ? { ...row, status: st } : row))
+                          )
+                        }
+                        className={`rounded-md px-2.5 py-1 text-[11px] font-bold ${
+                          entry.status === st
+                            ? st === 'PASS'
+                              ? 'bg-emerald-500 text-slate-950'
+                              : 'bg-rose-500 text-white'
+                            : 'border border-slate-300 bg-white text-slate-500 dark:border-[#334E61] dark:bg-[#182633] dark:text-slate-400'
+                        }`}
+                      >
+                        {st}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
         {/* Telemetry & Submit Bar */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/90">
+        <div className="rounded-2xl border border-[#C6D4DE] bg-white p-5 shadow-sm dark:border-[#263B4D] dark:bg-[#182633]">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
             <div>
-              <label className="mb-1 block text-[10px] font-bold uppercase text-slate-500">
-                Odometer (mi)
-              </label>
+              <label className="mb-1 block text-[10px] font-bold uppercase text-slate-500">Odometer (mi)</label>
               <input
                 type="number"
                 min={0}
                 value={mileage}
                 onChange={(e) => setMileage(Number(e.target.value))}
-                className="font-mono-tabular w-full rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-sm font-bold dark:border-slate-700 dark:bg-slate-950"
+                className="font-mono-tabular w-full rounded-lg border border-slate-300 bg-[#F4F6F8] px-2.5 py-1.5 text-sm font-bold dark:border-[#334E61] dark:bg-[#121D27]"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[10px] font-bold uppercase text-slate-500">
-                Engine Hrs
-              </label>
+              <label className="mb-1 block text-[10px] font-bold uppercase text-slate-500">Engine Hrs</label>
               <input
                 type="number"
                 step="0.1"
                 min={0}
                 value={engineHours}
                 onChange={(e) => setEngineHours(Number(e.target.value))}
-                className="font-mono-tabular w-full rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-sm font-bold dark:border-slate-700 dark:bg-slate-950"
+                className="font-mono-tabular w-full rounded-lg border border-slate-300 bg-[#F4F6F8] px-2.5 py-1.5 text-sm font-bold dark:border-[#334E61] dark:bg-[#121D27]"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[10px] font-bold uppercase text-slate-500">
-                Pump Hrs
-              </label>
+              <label className="mb-1 block text-[10px] font-bold uppercase text-slate-500">Pump Hrs</label>
               <input
                 type="number"
                 step="0.1"
                 min={0}
                 value={pumpHours}
                 onChange={(e) => setPumpHours(Number(e.target.value))}
-                className="font-mono-tabular w-full rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-sm font-bold dark:border-slate-700 dark:bg-slate-950"
+                className="font-mono-tabular w-full rounded-lg border border-slate-300 bg-[#F4F6F8] px-2.5 py-1.5 text-sm font-bold dark:border-[#334E61] dark:bg-[#121D27]"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[10px] font-bold uppercase text-slate-500">
-                Fuel ({fuelLevelPct}%)
-              </label>
+              <label className="mb-1 block text-[10px] font-bold uppercase text-slate-500">Fuel ({fuelLevelPct}%)</label>
               <input
                 type="range"
                 min={0}
@@ -705,9 +741,7 @@ export function ApparatusChecksPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-[10px] font-bold uppercase text-slate-500">
-                Water Tank ({waterTankPct}%)
-              </label>
+              <label className="mb-1 block text-[10px] font-bold uppercase text-slate-500">Water Tank ({waterTankPct}%)</label>
               <input
                 type="range"
                 min={0}
@@ -720,7 +754,7 @@ export function ApparatusChecksPage() {
             </div>
           </div>
 
-          <div className="mt-4 flex flex-col items-start justify-between gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:items-center dark:border-slate-800">
+          <div className="mt-4 flex flex-col items-start justify-between gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:items-center dark:border-[#263B4D]">
             <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
               <input
                 type="checkbox"
@@ -734,7 +768,7 @@ export function ApparatusChecksPage() {
             <button
               type="submit"
               disabled={!selectedRig || submitting}
-              className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-slate-950 transition hover:bg-amber-400 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-[4px] bg-[#C81E1E] px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-white transition hover:bg-[#B91C1C] disabled:opacity-50"
             >
               <Send className="h-4 w-4" />
               Save {selectedRig?.unitDesignator ?? 'Apparatus'} Check Offline
@@ -743,15 +777,15 @@ export function ApparatusChecksPage() {
         </div>
       </form>
 
-      {/* Recent Inspection History */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/90">
+      {/* Recent Inspection History (with SCBA PAK # audit trail) */}
+      <div className="rounded-2xl border border-[#C6D4DE] bg-white p-5 shadow-sm dark:border-[#263B4D] dark:bg-[#182633]">
         <div className="mb-3 flex items-center gap-2">
-          <History className="h-5 w-5 text-amber-500" />
-          <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+          <History className="h-5 w-5 text-[#C81E1E] dark:text-amber-400" />
+          <h3 className="text-base font-extrabold text-[#0F172A] dark:text-white">
             Recent Apparatus Inspections ({filteredChecks.length})
           </h3>
         </div>
-        <div className="divide-y divide-slate-200 dark:divide-slate-800">
+        <div className="divide-y divide-slate-200 dark:divide-[#263B4D]">
           {filteredChecks.slice(0, 8).map((chk) => {
             const rig = rigMap.get(chk.apparatusId);
             const stn = stationMap.get(chk.stationId);
@@ -760,7 +794,7 @@ export function ApparatusChecksPage() {
                 key={chk.id}
                 className="flex flex-col justify-between gap-2 py-3 sm:flex-row sm:items-center"
               >
-                <div className="flex items-center gap-3">
+                <div className="flex items-start gap-3">
                   <div
                     className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
                       chk.deficiencyCount > 0
@@ -775,9 +809,9 @@ export function ApparatusChecksPage() {
                     )}
                   </div>
                   <div>
-                    <div className="text-sm font-bold text-slate-900 dark:text-white">
+                    <div className="text-sm font-bold text-[#0F172A] dark:text-white">
                       {rig?.unitDesignator ?? chk.apparatusId}{' '}
-                      <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                      <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-700 dark:bg-[#121D27] dark:text-slate-300">
                         {chk.checkType}
                       </span>
                     </div>
@@ -785,6 +819,18 @@ export function ApparatusChecksPage() {
                       {chk.inspectorName} • {stn?.name ?? ''} •{' '}
                       {new Date(chk.submittedAt).toLocaleString()}
                     </div>
+                    {chk.scbaInspections && chk.scbaInspections.length > 0 && (
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {chk.scbaInspections.map((s, i) => (
+                          <span
+                            key={i}
+                            className="font-mono-tabular rounded bg-[#E7EFF4] px-1.5 py-0.5 text-[10px] font-bold text-[#182633] dark:bg-[#121D27] dark:text-[#8FB5C9]"
+                          >
+                            {s.inspectedPakNumber} ({s.psi} PSI)
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs">

@@ -5,6 +5,7 @@ import type {
   AttendanceException,
   CompartmentConfig,
   DepartmentSettings,
+  EquipmentAsset,
   Hydrant,
   Member,
   NerisIncident,
@@ -18,6 +19,7 @@ import type {
   TacticalMarker,
   TacticalPreplan,
   TruckCheckSubmission,
+  VehicleServiceLog,
   WorkOrder,
 } from '../types/models';
 
@@ -39,6 +41,8 @@ export class PizfoDatabase extends Dexie {
   hydrants!: EntityTable<Hydrant, 'id'>;
   tacticalMarkers!: EntityTable<TacticalMarker, 'id'>;
   activeDispatches!: EntityTable<ActiveDispatch, 'id'>;
+  equipmentAssets!: EntityTable<EquipmentAsset, 'id'>;
+  vehicleServiceLogs!: EntityTable<VehicleServiceLog, 'id'>;
 
   constructor() {
     super('pizfo_db_v1');
@@ -118,6 +122,28 @@ export class PizfoDatabase extends Dexie {
       hydrants: 'id, stationId, hydrantNumber, nfpa291Color, status, updatedAt',
       tacticalMarkers: 'id, stationId, markerType, updatedAt',
       activeDispatches: 'id, incidentNumber, stationId, status, createdAt, updatedAt',
+    });
+
+    this.version(6).stores({
+      departmentSettings: 'id, updatedAt',
+      stations: 'id, stationNumber, isActive, updatedAt',
+      apparatus: 'id, stationId, unitDesignator, status, isFrontLine, updatedAt',
+      members: 'id, badgeNumber, stationId, role, seniorityRank, pin, onDuty, isActive, updatedAt',
+      syncOutbox: '++id, tableName, recordId, createdAt',
+      truckCheckSubmissions: 'id, apparatusId, stationId, submittedAt, checkType, updatedAt',
+      workOrders: 'id, apparatusId, stationId, status, priority, createdAt, updatedAt',
+      shiftAssignments: 'id, stationId, date, memberId, status, updatedAt',
+      shiftSwaps: 'id, shiftAssignmentId, stationId, date, status, proposingMemberId, createdAt, updatedAt',
+      attendanceExceptions: 'id, shiftAssignmentId, memberId, stationId, date, exceptionType, createdAt, updatedAt',
+      notificationLogs: 'id, eventType, createdAt',
+      compartmentConfigs: 'id, apparatusId, zone, updatedAt',
+      incidents: 'id, incidentNumber, stationId, nerisTypeCode, status, alarmAt, updatedAt',
+      preplans: 'id, stationId, occupancyName, occupancyType, updatedAt',
+      hydrants: 'id, stationId, hydrantNumber, nfpa291Color, status, updatedAt',
+      tacticalMarkers: 'id, stationId, markerType, updatedAt',
+      activeDispatches: 'id, incidentNumber, stationId, status, createdAt, updatedAt',
+      equipmentAssets: 'id, stationId, category, nextTestDueDate, endOfLifeDate, complianceOfficerId, updatedAt',
+      vehicleServiceLogs: 'id, apparatusId, stationId, serviceType, serviceDate, updatedAt',
     });
   }
 }
@@ -499,5 +525,56 @@ export async function deleteTacticalMarker(markerId: string): Promise<void> {
   await db.transaction('rw', db.tacticalMarkers, db.syncOutbox, async () => {
     await db.tacticalMarkers.delete(markerId);
     await enqueueOutbox('tacticalMarkers', markerId, 'DELETE', null);
+  });
+}
+
+// ---------- Module 2B: NFPA Equipment Lifecycle & Vehicle Service Logs ----------
+
+export async function saveEquipmentAsset(asset: EquipmentAsset): Promise<void> {
+  const record: EquipmentAsset = { ...asset, updatedAt: new Date().toISOString() };
+  await db.transaction('rw', db.equipmentAssets, db.syncOutbox, async () => {
+    await db.equipmentAssets.put(record);
+    await enqueueOutbox('equipmentAssets', record.id, 'UPSERT', record as unknown as Record<string, unknown>);
+  });
+}
+
+export async function deleteEquipmentAsset(assetId: string): Promise<void> {
+  await db.transaction('rw', db.equipmentAssets, db.syncOutbox, async () => {
+    await db.equipmentAssets.delete(assetId);
+    await enqueueOutbox('equipmentAssets', assetId, 'DELETE', null);
+  });
+}
+
+export async function saveVehicleServiceLog(log: VehicleServiceLog): Promise<void> {
+  const now = new Date().toISOString();
+  const record: VehicleServiceLog = { ...log, updatedAt: now };
+  await db.transaction('rw', [db.vehicleServiceLogs, db.apparatus, db.syncOutbox], async () => {
+    await db.vehicleServiceLogs.put(record);
+    await enqueueOutbox('vehicleServiceLogs', record.id, 'UPSERT', record as unknown as Record<string, unknown>);
+
+    const rig = await db.apparatus.get(record.apparatusId);
+    if (rig) {
+      const patch: Partial<Apparatus> = {
+        mileage: Math.max(rig.mileage, record.mileageAtService),
+        engineHours: Math.max(rig.engineHours, record.engineHoursAtService),
+        updatedAt: now,
+      };
+      if (record.serviceType === 'OIL_CHANGE') {
+        patch.lastOilChangeDate = record.serviceDate;
+        patch.lastOilChangeMileage = record.mileageAtService;
+      } else if (record.serviceType === 'TIRES') {
+        patch.tireInstalledDate = record.serviceDate;
+      }
+      const updated = { ...rig, ...patch };
+      await db.apparatus.put(updated);
+      await enqueueOutbox('apparatus', updated.id, 'UPSERT', updated as unknown as Record<string, unknown>);
+    }
+  });
+}
+
+export async function deleteVehicleServiceLog(logId: string): Promise<void> {
+  await db.transaction('rw', db.vehicleServiceLogs, db.syncOutbox, async () => {
+    await db.vehicleServiceLogs.delete(logId);
+    await enqueueOutbox('vehicleServiceLogs', logId, 'DELETE', null);
   });
 }

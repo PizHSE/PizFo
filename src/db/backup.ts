@@ -1,7 +1,7 @@
 import { db } from './database';
 import type { BackupPayload } from '../types/models';
 
-export const BACKUP_SCHEMA_VERSION = 5;
+export const BACKUP_SCHEMA_VERSION = 6;
 
 export async function exportDatabaseBackup(): Promise<BackupPayload> {
   const [
@@ -20,6 +20,8 @@ export async function exportDatabaseBackup(): Promise<BackupPayload> {
     hydrants,
     tacticalMarkers,
     activeDispatches,
+    equipmentAssets,
+    vehicleServiceLogs,
   ] = await Promise.all([
     db.departmentSettings.toArray(),
     db.stations.toArray(),
@@ -36,6 +38,8 @@ export async function exportDatabaseBackup(): Promise<BackupPayload> {
     db.hydrants.toArray(),
     db.tacticalMarkers.toArray(),
     db.activeDispatches.toArray(),
+    db.equipmentAssets.toArray(),
+    db.vehicleServiceLogs.toArray(),
   ]);
 
   return {
@@ -59,6 +63,8 @@ export async function exportDatabaseBackup(): Promise<BackupPayload> {
       hydrants,
       tacticalMarkers,
       activeDispatches,
+      equipmentAssets,
+      vehicleServiceLogs,
     },
   };
 }
@@ -117,6 +123,8 @@ export async function importDatabaseBackup(jsonText: string): Promise<{
     hydrants = [],
     tacticalMarkers = [],
     activeDispatches = [],
+    equipmentAssets = [],
+    vehicleServiceLogs = [],
   } = candidate.data;
 
   await db.transaction(
@@ -137,6 +145,8 @@ export async function importDatabaseBackup(jsonText: string): Promise<{
       db.hydrants,
       db.tacticalMarkers,
       db.activeDispatches,
+      db.equipmentAssets,
+      db.vehicleServiceLogs,
       db.syncOutbox,
     ],
     async () => {
@@ -155,6 +165,8 @@ export async function importDatabaseBackup(jsonText: string): Promise<{
       await db.hydrants.clear();
       await db.tacticalMarkers.clear();
       await db.activeDispatches.clear();
+      await db.equipmentAssets.clear();
+      await db.vehicleServiceLogs.clear();
       await db.syncOutbox.clear();
 
       if (departmentSettings.length > 0) await db.departmentSettings.bulkPut(departmentSettings);
@@ -172,6 +184,8 @@ export async function importDatabaseBackup(jsonText: string): Promise<{
       if (hydrants.length > 0) await db.hydrants.bulkPut(hydrants);
       if (tacticalMarkers.length > 0) await db.tacticalMarkers.bulkPut(tacticalMarkers);
       if (activeDispatches.length > 0) await db.activeDispatches.bulkPut(activeDispatches);
+      if (equipmentAssets.length > 0) await db.equipmentAssets.bulkPut(equipmentAssets);
+      if (vehicleServiceLogs.length > 0) await db.vehicleServiceLogs.bulkPut(vehicleServiceLogs);
     }
   );
 

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Pencil, Plus, Trash2, Truck } from 'lucide-react';
+import { LayoutGrid, Pencil, Plus, Trash2, Truck } from 'lucide-react';
 import { db, deleteApparatus, generateId, saveApparatus } from '../../db/database';
 import { StatusBadge } from '../ui/StatusBadge';
+import { ApparatusLayoutBuilderModal } from './ApparatusLayoutBuilderModal';
 import { APPARATUS_TYPES, type Apparatus, type ApparatusStatus } from '../../types/models';
 
 export function ApparatusFleetTab() {
@@ -10,6 +11,7 @@ export function ApparatusFleetTab() {
   const apparatus = useLiveQuery(() => db.apparatus.toArray(), []) ?? [];
 
   const [editingRig, setEditingRig] = useState<Apparatus | null>(null);
+  const [layoutRig, setLayoutRig] = useState<Apparatus | null>(null);
   const [showForm, setShowForm] = useState(false);
 
   const stationMap = new Map(stations.map((s) => [s.id, s]));
@@ -358,6 +360,15 @@ export function ApparatusFleetTab() {
                     <div className="inline-flex items-center gap-1">
                       <button
                         type="button"
+                        onClick={() => setLayoutRig(rig)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#334E61] bg-[#182633] px-2 py-1 text-[11px] font-bold text-white hover:bg-[#334E61] dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300"
+                        title="Customize Apparatus SVG Layout & Assigned SCBA PAK #s"
+                      >
+                        <LayoutGrid className="h-3.5 w-3.5" />
+                        Layout &amp; PAKs
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => {
                           setEditingRig(rig);
                           setShowForm(true);
@@ -383,6 +394,10 @@ export function ApparatusFleetTab() {
           </table>
         </div>
       </div>
+
+      {layoutRig && (
+        <ApparatusLayoutBuilderModal rig={layoutRig} onClose={() => setLayoutRig(null)} />
+      )}
     </div>
   );
 }

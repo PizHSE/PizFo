@@ -52,6 +52,24 @@ export interface Station {
   updatedAt: string;
 }
 
+export interface CustomCompartmentZone {
+  id: string;
+  label: string;
+  short: string;
+  x: number; // SVG viewBox 0..460
+  y: number; // SVG viewBox 0..220
+  width: number;
+  height: number;
+  stagingGuide: string;
+}
+
+export interface AssignedScbaPak {
+  id: string;
+  pakNumber: string; // e.g., PAK-101 (Texas TCFP individual notation)
+  seatPosition: string; // e.g., Officer Seat, Jump Seat 1
+  cylinderSerial?: string;
+}
+
 export interface Apparatus {
   id: string;
   stationId: string;
@@ -67,6 +85,12 @@ export interface Apparatus {
   pumpHours: number;
   openDeficiencies: number;
   isFrontLine: boolean;
+  customLayoutZones?: CustomCompartmentZone[];
+  assignedScbaPaks?: AssignedScbaPak[];
+  tireInstalledDate?: string; // NFPA 1911 7-year tire life tracking
+  lastOilChangeDate?: string;
+  lastOilChangeMileage?: number;
+  oilChangeIntervalMiles?: number;
   updatedAt: string;
 }
 
@@ -104,17 +128,27 @@ export type CheckItemStatus = 'PASS' | 'DEFICIENT' | 'NA';
 
 export interface CheckItemResult {
   id: string;
-  zone: CompartmentZone;
+  zone: string; // CompartmentZone or custom zone id
   category: 'CAB_CHASSIS' | 'PUMP_AERIAL' | 'SCBA_PPE' | 'COMPARTMENTS' | 'LIGHTS_COMMS' | 'BLS_SEAL';
   label: string;
   status: CheckItemStatus;
   note: string;
 }
 
+export interface ScbaPakCheckEntry {
+  seatPosition: string;
+  defaultPakNumber: string;
+  inspectedPakNumber: string; // Editable override for Texas TCFP compliance
+  psi: number;
+  passDeviceOk: boolean;
+  status: 'PASS' | 'DEFICIENT';
+  note: string;
+}
+
 export interface CompartmentConfig {
   id: string; // `${apparatusId}::${zone}`
   apparatusId: string;
-  zone: CompartmentZone;
+  zone: string;
   stagingPhotoUrl: string; // data URL or empty for tactical schematic default
   stagingNotes: string;
   updatedAt: string;
@@ -134,8 +168,67 @@ export interface TruckCheckSubmission {
   fuelLevelPct: number;
   waterTankPct: number;
   items: CheckItemResult[];
+  scbaInspections?: ScbaPakCheckEntry[];
   deficiencyCount: number;
   overallStatus: 'PASSED' | 'DEFICIENCIES_LOGGED';
+  updatedAt: string;
+}
+
+// ---------- Module 2B: NFPA Equipment PM / Lifecycle & Vehicle Service History ----------
+
+export type EquipmentCategory =
+  | 'SCBA_CYLINDER'
+  | 'SCBA_PACK'
+  | 'BUNKER_GEAR'
+  | 'FIRE_HOSE'
+  | 'GROUND_LADDER'
+  | 'HAZMAT_GEAR'
+  | 'EXTRICATION_RESCUE'
+  | 'GAS_MONITOR';
+
+export interface EquipmentAsset {
+  id: string;
+  stationId: string;
+  assetTag: string; // e.g., CYL-101, PPE-04, HOSE-E1-175
+  name: string;
+  category: EquipmentCategory;
+  nfpaStandard: string; // e.g., NFPA 1852, NFPA 1851, NFPA 1962, NFPA 1932
+  serialNumber: string;
+  assignedTo: string; // Apparatus designator or Member name
+  manufactureDate: string; // YYYY-MM-DD
+  endOfLifeDate: string; // YYYY-MM-DD (e.g., 10 yr PPE, 15 yr SCBA bottle)
+  lastTestDate: string; // YYYY-MM-DD
+  nextTestDueDate: string; // YYYY-MM-DD (annual inspection / 5-yr hydro)
+  testFrequencyLabel: string; // e.g., "5-Yr Hydro / Annual Flow"
+  complianceOfficerId: string; // Member responsible for compliance notifications
+  status: 'COMPLIANT' | 'DUE_SOON' | 'OVERDUE' | 'RETIRED';
+  notes: string;
+  updatedAt: string;
+}
+
+export type VehicleServiceType =
+  | 'OIL_CHANGE'
+  | 'TIRES'
+  | 'PUMP_TEST'
+  | 'AERIAL_NDT'
+  | 'BRAKES_DOT'
+  | 'FLUIDS_COOLANT'
+  | 'REPAIR';
+
+export interface VehicleServiceLog {
+  id: string;
+  apparatusId: string;
+  stationId: string;
+  serviceType: VehicleServiceType;
+  serviceDate: string; // YYYY-MM-DD
+  mileageAtService: number;
+  engineHoursAtService: number;
+  nextDueDate?: string; // YYYY-MM-DD
+  nextDueMileage?: number;
+  vendor: string;
+  costUsd?: number;
+  performedBy: string;
+  notes: string;
   updatedAt: string;
 }
 
@@ -244,7 +337,8 @@ export type NotificationEventType =
   | 'SWAP_APPROVED'
   | 'SWAP_DENIED'
   | 'SENIORITY_DRAFT_TURN'
-  | 'CAD_DISPATCH_ALERT';
+  | 'CAD_DISPATCH_ALERT'
+  | 'COMPLIANCE_EXPIRATION_ALERT';
 
 export interface NotificationLog {
   id: string;
@@ -453,7 +547,9 @@ export type SyncTableName =
   | 'preplans'
   | 'hydrants'
   | 'tacticalMarkers'
-  | 'activeDispatches';
+  | 'activeDispatches'
+  | 'equipmentAssets'
+  | 'vehicleServiceLogs';
 
 export type SyncOperation = 'UPSERT' | 'DELETE';
 
@@ -496,6 +592,8 @@ export interface BackupPayload {
     hydrants?: Hydrant[];
     tacticalMarkers?: TacticalMarker[];
     activeDispatches?: ActiveDispatch[];
+    equipmentAssets?: EquipmentAsset[];
+    vehicleServiceLogs?: VehicleServiceLog[];
   };
 }
 

@@ -6,6 +6,7 @@ import {
   type Apparatus,
   type AttendanceException,
   type DepartmentSettings,
+  type EquipmentAsset,
   type Hydrant,
   type Member,
   type NerisIncident,
@@ -16,6 +17,7 @@ import {
   type TacticalMarker,
   type TacticalPreplan,
   type TruckCheckSubmission,
+  type VehicleServiceLog,
   type WorkOrder,
 } from '../types/models';
 
@@ -46,6 +48,8 @@ export function buildDemoSeedData(): {
   hydrants: Hydrant[];
   tacticalMarkers: TacticalMarker[];
   activeDispatches: ActiveDispatch[];
+  equipmentAssets: EquipmentAsset[];
+  vehicleServiceLogs: VehicleServiceLog[];
 } {
   const ts = nowIso();
   const today = offsetDateIso(0);
@@ -110,6 +114,16 @@ export function buildDemoSeedData(): {
       pumpHours: 318.4,
       openDeficiencies: 0,
       isFrontLine: true,
+      assignedScbaPaks: [
+        { id: 'sp-e1-1', pakNumber: 'PAK-101', seatPosition: 'Officer Seat', cylinderSerial: 'CYL-101' },
+        { id: 'sp-e1-2', pakNumber: 'PAK-102', seatPosition: 'Rear Jump Seat 1 (Driver)', cylinderSerial: 'CYL-102' },
+        { id: 'sp-e1-3', pakNumber: 'PAK-103', seatPosition: 'Rear Jump Seat 2 (Officer)', cylinderSerial: 'CYL-103' },
+        { id: 'sp-e1-4', pakNumber: 'PAK-104', seatPosition: 'Driver / RIT Pack', cylinderSerial: 'CYL-104' },
+      ],
+      tireInstalledDate: '2022-04-15',
+      lastOilChangeDate: '2026-09-10',
+      lastOilChangeMileage: 25200,
+      oilChangeIntervalMiles: 5000,
       updatedAt: ts,
     },
     {
@@ -127,6 +141,16 @@ export function buildDemoSeedData(): {
       pumpHours: 142.0,
       openDeficiencies: 1,
       isFrontLine: true,
+      assignedScbaPaks: [
+        { id: 'sp-l1-1', pakNumber: 'PAK-201', seatPosition: 'Officer Seat', cylinderSerial: 'CYL-201' },
+        { id: 'sp-l1-2', pakNumber: 'PAK-202', seatPosition: 'Jump Seat 1', cylinderSerial: 'CYL-202' },
+        { id: 'sp-l1-3', pakNumber: 'PAK-203', seatPosition: 'Jump Seat 2', cylinderSerial: 'CYL-203' },
+        { id: 'sp-l1-4', pakNumber: 'PAK-204', seatPosition: 'Bucket / Aerial Pack', cylinderSerial: 'CYL-204' },
+      ],
+      tireInstalledDate: '2019-11-01',
+      lastOilChangeDate: '2026-06-05',
+      lastOilChangeMileage: 15100,
+      oilChangeIntervalMiles: 5000,
       updatedAt: ts,
     },
     {
@@ -144,6 +168,14 @@ export function buildDemoSeedData(): {
       pumpHours: 0,
       openDeficiencies: 2,
       isFrontLine: true,
+      assignedScbaPaks: [
+        { id: 'sp-r2-1', pakNumber: 'PAK-301', seatPosition: 'Officer Seat', cylinderSerial: 'CYL-301' },
+        { id: 'sp-r2-2', pakNumber: 'PAK-302', seatPosition: 'Rescue Crew Seat 1', cylinderSerial: 'CYL-302' },
+      ],
+      tireInstalledDate: '2023-05-12',
+      lastOilChangeDate: '2026-10-20',
+      lastOilChangeMileage: 33200,
+      oilChangeIntervalMiles: 5000,
       updatedAt: ts,
     },
     {
@@ -161,6 +193,13 @@ export function buildDemoSeedData(): {
       pumpHours: 94.5,
       openDeficiencies: 0,
       isFrontLine: true,
+      assignedScbaPaks: [
+        { id: 'sp-b2-1', pakNumber: 'PAK-401', seatPosition: 'Cab Rear Mount', cylinderSerial: 'CYL-401' },
+      ],
+      tireInstalledDate: '2023-08-01',
+      lastOilChangeDate: '2026-11-01',
+      lastOilChangeMileage: 7800,
+      oilChangeIntervalMiles: 5000,
       updatedAt: ts,
     },
   ];
@@ -935,6 +974,168 @@ export function buildDemoSeedData(): {
     },
   ];
 
+  const equipmentAssets: EquipmentAsset[] = [
+    {
+      id: 'eq-01',
+      stationId: 'stn-1',
+      assetTag: 'CYL-101',
+      name: 'Scott 4500 PSI 45-Min Carbon SCBA Cylinder (PAK-101)',
+      category: 'SCBA_CYLINDER',
+      nfpaStandard: 'NFPA 1852 / DOT',
+      serialNumber: 'SC-2016-88412',
+      assignedTo: 'Engine 1 (PAK-101)',
+      manufactureDate: '2016-12-01',
+      endOfLifeDate: '2031-12-01',
+      lastTestDate: '2021-12-20',
+      nextTestDueDate: offsetDateIso(14),
+      testFrequencyLabel: '5-Yr Hydro Test / 15-Yr EOL',
+      complianceOfficerId: 'mem-02',
+      status: 'DUE_SOON',
+      notes: '5-year hydrostatic retest due within 30 days.',
+      updatedAt: ts,
+    },
+    {
+      id: 'eq-02',
+      stationId: 'stn-1',
+      assetTag: 'PPE-112',
+      name: 'Globe GXtreme Structural Bunker Coat & Pants',
+      category: 'BUNKER_GEAR',
+      nfpaStandard: 'NFPA 1851',
+      serialNumber: 'GL-2017-4410',
+      assignedTo: 'Engineer Hannah Lindqvist',
+      manufactureDate: '2017-01-15',
+      endOfLifeDate: '2027-01-15',
+      lastTestDate: '2025-11-10',
+      nextTestDueDate: offsetDateIso(-12),
+      testFrequencyLabel: 'Annual Advanced Inspection / 10-Yr EOL',
+      complianceOfficerId: 'mem-02',
+      status: 'OVERDUE',
+      notes: 'Annual advanced inspection overdue; approaching 10-year NFPA 1851 mandatory retirement.',
+      updatedAt: ts,
+    },
+    {
+      id: 'eq-03',
+      stationId: 'stn-1',
+      assetTag: 'HOSE-E1-175',
+      name: '1-3/4" Attack Crosslay Hose Inventory (600 ft)',
+      category: 'FIRE_HOSE',
+      nfpaStandard: 'NFPA 1962',
+      serialNumber: 'KH-2022-E1',
+      assignedTo: 'Engine 1',
+      manufactureDate: '2022-03-01',
+      endOfLifeDate: '2037-03-01',
+      lastTestDate: '2026-05-15',
+      nextTestDueDate: '2027-05-15',
+      testFrequencyLabel: 'Annual 300 PSI Service Test',
+      complianceOfficerId: 'mem-01',
+      status: 'COMPLIANT',
+      notes: 'Passed annual 300 PSI hydrostatic service test.',
+      updatedAt: ts,
+    },
+    {
+      id: 'eq-04',
+      stationId: 'stn-1',
+      assetTag: 'LAD-E1-SET',
+      name: 'Duo-Safety 24ft Ext / 14ft Roof / 10ft Attic Ladders',
+      category: 'GROUND_LADDER',
+      nfpaStandard: 'NFPA 1932',
+      serialNumber: 'DS-2020-104',
+      assignedTo: 'Engine 1',
+      manufactureDate: '2020-02-01',
+      endOfLifeDate: '2040-02-01',
+      lastTestDate: '2026-01-05',
+      nextTestDueDate: offsetDateIso(20),
+      testFrequencyLabel: 'Annual Service & Heat Sensor Test',
+      complianceOfficerId: 'mem-02',
+      status: 'DUE_SOON',
+      notes: 'Schedule third-party NFPA 1932 ground ladder test.',
+      updatedAt: ts,
+    },
+    {
+      id: 'eq-05',
+      stationId: 'stn-2',
+      assetTag: 'HZM-R2-01',
+      name: 'MSA Altair 4XR Multi-Gas Monitor + Level B Suit Set',
+      category: 'HAZMAT_GEAR',
+      nfpaStandard: 'NFPA 1994 / OSHA',
+      serialNumber: 'MSA-2023-991',
+      assignedTo: 'Rescue 2',
+      manufactureDate: '2023-06-01',
+      endOfLifeDate: '2028-06-01',
+      lastTestDate: '2026-10-01',
+      nextTestDueDate: '2027-04-01',
+      testFrequencyLabel: 'Semi-Annual Calibration / 5-Yr Suit EOL',
+      complianceOfficerId: 'mem-03',
+      status: 'COMPLIANT',
+      notes: 'Bump test & O2/LEL/CO/H2S sensor calibration verified.',
+      updatedAt: ts,
+    },
+  ];
+
+  const vehicleServiceLogs: VehicleServiceLog[] = [
+    {
+      id: 'vsl-01',
+      apparatusId: 'app-e1',
+      stationId: 'stn-1',
+      serviceType: 'OIL_CHANGE',
+      serviceDate: '2026-09-10',
+      mileageAtService: 25200,
+      engineHoursAtService: 1920.0,
+      nextDueDate: '2027-03-10',
+      nextDueMileage: 30200,
+      vendor: 'Station Fleet Shop',
+      costUsd: 420,
+      performedBy: 'Badger EVT Tech',
+      notes: 'Full synthetic 15W-40 oil, fuel filters, air dryer cartridge.',
+      updatedAt: ts,
+    },
+    {
+      id: 'vsl-02',
+      apparatusId: 'app-e1',
+      stationId: 'stn-1',
+      serviceType: 'PUMP_TEST',
+      serviceDate: '2026-06-18',
+      mileageAtService: 23800,
+      engineHoursAtService: 1810.4,
+      nextDueDate: '2027-06-18',
+      vendor: 'Midwest Pump Testing LLC',
+      costUsd: 650,
+      performedBy: 'UL Certified EVT',
+      notes: 'Passed NFPA 1911 1500 GPM @ 150/200/250 PSI annual pump certification.',
+      updatedAt: ts,
+    },
+    {
+      id: 'vsl-03',
+      apparatusId: 'app-l1',
+      stationId: 'stn-1',
+      serviceType: 'TIRES',
+      serviceDate: '2019-11-01',
+      mileageAtService: 1200,
+      engineHoursAtService: 110.0,
+      nextDueDate: '2026-11-01',
+      vendor: 'Commercial Tire & Fleet',
+      costUsd: 4800,
+      performedBy: 'Fleet Vendor',
+      notes: 'Steer & tandem drive Michelin tires installed — OVERDUE 7-year NFPA 1911 tire age replacement!',
+      updatedAt: ts,
+    },
+    {
+      id: 'vsl-04',
+      apparatusId: 'app-l1',
+      stationId: 'stn-1',
+      serviceType: 'AERIAL_NDT',
+      serviceDate: '2026-05-02',
+      mileageAtService: 18400,
+      engineHoursAtService: 1510.0,
+      nextDueDate: '2027-05-02',
+      vendor: 'UL Aerial Inspection Services',
+      costUsd: 1850,
+      performedBy: 'UL Inspector',
+      notes: 'Annual NFPA 1911 aerial waterway, hydraulic & structural NDT passed.',
+      updatedAt: ts,
+    },
+  ];
+
   return {
     settings,
     stations,
@@ -951,6 +1152,8 @@ export function buildDemoSeedData(): {
     hydrants,
     tacticalMarkers,
     activeDispatches,
+    equipmentAssets,
+    vehicleServiceLogs,
   };
 }
 
@@ -978,6 +1181,8 @@ export async function seedIfEmpty(): Promise<boolean> {
         db.hydrants,
         db.tacticalMarkers,
         db.activeDispatches,
+        db.equipmentAssets,
+        db.vehicleServiceLogs,
       ],
       async () => {
         await db.departmentSettings.put(seed.settings);
@@ -995,9 +1200,44 @@ export async function seedIfEmpty(): Promise<boolean> {
         await db.hydrants.bulkPut(seed.hydrants);
         await db.tacticalMarkers.bulkPut(seed.tacticalMarkers);
         await db.activeDispatches.bulkPut(seed.activeDispatches);
+        await db.equipmentAssets.bulkPut(seed.equipmentAssets);
+        await db.vehicleServiceLogs.bulkPut(seed.vehicleServiceLogs);
       }
     );
     return true;
+  }
+
+  // Upgrade path for existing browsers moving to v6 (SCBA PAKs + NFPA Equipment PM + Vehicle Service History)
+  const [existingEquip, existingService, firstRig] = await Promise.all([
+    db.equipmentAssets.count(),
+    db.vehicleServiceLogs.count(),
+    db.apparatus.get('app-e1'),
+  ]);
+
+  if (existingEquip === 0 && existingService === 0) {
+    await db.transaction(
+      'rw',
+      [db.apparatus, db.equipmentAssets, db.vehicleServiceLogs],
+      async () => {
+        if (firstRig && !firstRig.assignedScbaPaks) {
+          for (const rig of seed.apparatus) {
+            const cur = await db.apparatus.get(rig.id);
+            if (cur && !cur.assignedScbaPaks) {
+              await db.apparatus.put({
+                ...cur,
+                assignedScbaPaks: rig.assignedScbaPaks,
+                tireInstalledDate: rig.tireInstalledDate,
+                lastOilChangeDate: rig.lastOilChangeDate,
+                lastOilChangeMileage: rig.lastOilChangeMileage,
+                oilChangeIntervalMiles: rig.oilChangeIntervalMiles,
+              });
+            }
+          }
+        }
+        await db.equipmentAssets.bulkPut(seed.equipmentAssets);
+        await db.vehicleServiceLogs.bulkPut(seed.vehicleServiceLogs);
+      }
+    );
   }
 
   // Upgrade path for existing local IndexedDB instances moving to v5 (spatial coordinates + tactical markers + active dispatch)
@@ -1072,6 +1312,8 @@ export async function resetDemoData(): Promise<void> {
       db.hydrants,
       db.tacticalMarkers,
       db.activeDispatches,
+      db.equipmentAssets,
+      db.vehicleServiceLogs,
       db.syncOutbox,
     ],
     async () => {
@@ -1091,6 +1333,8 @@ export async function resetDemoData(): Promise<void> {
       await db.hydrants.clear();
       await db.tacticalMarkers.clear();
       await db.activeDispatches.clear();
+      await db.equipmentAssets.clear();
+      await db.vehicleServiceLogs.clear();
       await db.syncOutbox.clear();
 
       await db.departmentSettings.put(seed.settings);
@@ -1108,6 +1352,8 @@ export async function resetDemoData(): Promise<void> {
       await db.hydrants.bulkPut(seed.hydrants);
       await db.tacticalMarkers.bulkPut(seed.tacticalMarkers);
       await db.activeDispatches.bulkPut(seed.activeDispatches);
+      await db.equipmentAssets.bulkPut(seed.equipmentAssets);
+      await db.vehicleServiceLogs.bulkPut(seed.vehicleServiceLogs);
     }
   );
 }
