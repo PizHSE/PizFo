@@ -68,9 +68,22 @@ export function SchedulingPage() {
   const stations = useLiveQuery(() => db.stations.orderBy('stationNumber').toArray(), []) ?? [];
   const members = useLiveQuery(() => db.members.orderBy('seniorityRank').toArray(), []) ?? [];
   const allShifts = useLiveQuery(() => db.shiftAssignments.orderBy('date').toArray(), []) ?? [];
-  const allSwaps = useLiveQuery(() => db.shiftSwaps.orderBy('createdAt').reverse().toArray(), []) ?? [];
+  const allSwaps =
+    useLiveQuery(
+      () =>
+        db.shiftSwaps
+          .toArray()
+          .then((rows) => rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt))),
+      []
+    ) ?? [];
   const allExceptions =
-    useLiveQuery(() => db.attendanceExceptions.orderBy('createdAt').reverse().toArray(), []) ?? [];
+    useLiveQuery(
+      () =>
+        db.attendanceExceptions
+          .toArray()
+          .then((rows) => rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt))),
+      []
+    ) ?? [];
 
   const [activeTab, setActiveTab] = useState<ScheduleTab>('BOARD');
   const [showShiftForm, setShowShiftForm] = useState(false);
