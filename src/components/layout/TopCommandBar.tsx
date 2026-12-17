@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import {
   Building2,
   Cloud,
-  CloudOff,
+  Database,
   Flame,
   KeyRound,
   Moon,
@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { db } from '../../db/database';
 import { useAppContext } from '../../context/AppContext';
+import { PIZFO_BRAND } from '../../config/brand';
 
 function formatMilitaryTime(date: Date): string {
   const hh = String(date.getHours()).padStart(2, '0');
@@ -51,131 +52,150 @@ export function TopCommandBar() {
   const isCloudEnabled = syncConfig.enabled;
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-3 backdrop-blur-md sm:px-5 dark:border-slate-800/90 dark:bg-slate-950/95">
-      {/* Left: Dept Name + Station Selector */}
-      <div className="flex min-w-0 items-center gap-2.5 sm:gap-4">
-        <div className="flex items-center gap-2 md:hidden">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-rose-600 to-amber-500 text-white">
-            <Flame className="h-4 w-4" />
+    <header className="sticky top-0 z-30 shrink-0 border-b border-[#BFCFD9] bg-[#E1EAF0]/95 backdrop-blur-md dark:border-[#263B4D] dark:bg-[#16232F]/95">
+      {/* Fire Department Engine-Red & Apparatus-Brass Top Accent Stripe */}
+      <div className="h-[3px] w-full pizfo-fire-stripe" />
+
+      <div className="flex h-15 items-center justify-between gap-2 px-3 sm:px-5">
+        {/* Left: Dept Name + Station Selector */}
+        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3.5">
+          <div className="flex items-center gap-2 md:hidden">
+            <img
+              src={PIZFO_BRAND.logoPath}
+              alt={PIZFO_BRAND.suiteName}
+              className="h-8 w-auto shrink-0 object-contain"
+            />
+          </div>
+
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="hidden h-5 w-1 rounded-full bg-[#C81E1E] sm:inline-block" />
+              <h1 className="truncate text-sm font-bold tracking-tight text-[#0F172A] sm:text-base dark:text-white">
+                {settings?.departmentName ?? 'Pine Valley Fire District'}
+              </h1>
+              {settings?.fdid && (
+                <span className="font-mono-tabular hidden rounded-[3px] border border-[#B5C7D3] bg-white/90 px-1.5 py-0.5 text-[10px] font-bold text-[#334E61] lg:inline-block dark:border-[#334E61] dark:bg-[#121D27] dark:text-[#8FB5C9]">
+                  FDID {settings.fdid}
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Station Filter Dropdown */}
+          <div className="hidden items-center gap-1.5 sm:flex">
+            <Building2 className="h-4 w-4 text-[#4A7C9B] dark:text-[#8FB5C9]" />
+            <select
+              aria-label="Active Station Filter"
+              value={activeStationId}
+              onChange={(e) => setActiveStationId(e.target.value)}
+              className="rounded-[4px] border border-[#B5C7D3] bg-white px-2.5 py-1 text-xs font-semibold text-[#0F172A] focus:border-[#4A7C9B] focus:outline-none dark:border-[#334E61] dark:bg-[#121D27] dark:text-slate-100"
+            >
+              <option value="ALL">All Stations ({stations.length})</option>
+              {stations.map((stn) => (
+                <option key={stn.id} value={stn.id}>
+                  {stn.name}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
 
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <h1 className="truncate text-sm font-extrabold tracking-tight text-slate-900 sm:text-base dark:text-white">
-              {settings?.departmentName ?? 'Pine Valley Fire District'}
-            </h1>
-            {settings?.fdid && (
-              <span className="font-mono-tabular hidden rounded border border-slate-300 bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 lg:inline-block dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
-                FDID {settings.fdid}
+        {/* Right: Military Clock, Sync Pill, Theme Toggle, Quick Crew PIN Switcher */}
+        <div className="flex items-center gap-2">
+          {/* Live 24-Hour Military Clock */}
+          <div
+            className="font-mono-tabular hidden items-center gap-1.5 rounded-[4px] border border-[#B5C7D3] bg-[#182633] px-2.5 py-1 text-xs font-bold tracking-wider text-amber-400 shadow-xs md:flex dark:border-[#334E61] dark:bg-[#0E171F]"
+            title="24-Hour Military Operations Clock"
+          >
+            <Flame className="h-3.5 w-3.5 text-[#DC2626]" />
+            <span>{clock}</span>
+            <span className="text-[10px] font-semibold text-[#8FB5C9]">HRS</span>
+          </div>
+
+          {/* Online/Offline Sync Status Pill */}
+          <button
+            type="button"
+            onClick={() => {
+              void triggerSync();
+            }}
+            disabled={isSyncing}
+            title={
+              isCloudEnabled
+                ? `Cloud Sync Active — Click to sync now (${pendingOutboxCount} pending)`
+                : `Local Offline Mode (IndexedDB) — ${pendingOutboxCount} local changes queued`
+            }
+            className={`flex items-center gap-1.5 rounded-[4px] border px-2.5 py-1 font-mono-tabular text-[11px] font-semibold transition ${
+              !isOnline
+                ? 'border-rose-500/40 bg-rose-50 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
+                : isCloudEnabled
+                ? 'border-emerald-500/40 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:text-emerald-300'
+                : 'border-[#B5C7D3] bg-white text-[#1E2F3D] hover:bg-[#F2F6F9] dark:border-[#334E61] dark:bg-[#121D27] dark:text-[#8FB5C9] dark:hover:bg-[#182633]'
+            }`}
+          >
+            {isSyncing ? (
+              <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+            ) : !isOnline ? (
+              <WifiOff className="h-3.5 w-3.5" />
+            ) : isCloudEnabled ? (
+              <Cloud className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+            ) : (
+              <Database className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+            )}
+
+            <span className="hidden lg:inline">
+              {!isOnline
+                ? 'Offline'
+                : isCloudEnabled
+                ? 'Cloud Synced'
+                : 'IndexedDB Local'}
+            </span>
+
+            {pendingOutboxCount > 0 && (
+              <span className="rounded bg-amber-500/20 px-1.5 py-0.2 text-[10px] font-extrabold text-amber-800 dark:text-amber-300">
+                {pendingOutboxCount}
               </span>
             )}
-          </div>
-        </div>
+          </button>
 
-        {/* Station Filter Dropdown */}
-        <div className="hidden items-center gap-1.5 sm:flex">
-          <Building2 className="h-4 w-4 text-slate-400" />
-          <select
-            aria-label="Active Station Filter"
-            value={activeStationId}
-            onChange={(e) => setActiveStationId(e.target.value)}
-            className="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:border-amber-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+          {/* Alpine Daylight / Night-Shift Tactical Dark Toggle */}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="flex h-8 w-8 items-center justify-center rounded-[4px] border border-[#B5C7D3] bg-white text-[#1E2F3D] transition hover:bg-[#F2F6F9] dark:border-[#334E61] dark:bg-[#121D27] dark:text-amber-400 dark:hover:bg-[#182633]"
+            title={
+              theme === 'dark'
+                ? 'Switch to Cairn Alpine Daylight Mode'
+                : 'Switch to Night-Shift Tactical Dark Mode'
+            }
+            aria-label={
+              theme === 'dark'
+                ? 'Switch to Cairn Alpine Daylight Mode'
+                : 'Switch to Night-Shift Tactical Dark Mode'
+            }
           >
-            <option value="ALL">All Stations ({stations.length})</option>
-            {stations.map((stn) => (
-              <option key={stn.id} value={stn.id}>
-                {stn.name}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
+            {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
 
-      {/* Right: Military Clock, Sync Pill, Theme Toggle, Quick Crew PIN Switcher */}
-      <div className="flex items-center gap-2 sm:gap-2.5">
-        {/* Live 24-Hour Military Clock */}
-        <div
-          className="font-mono-tabular hidden items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1.5 text-xs font-bold tracking-wider text-slate-900 md:flex dark:border-slate-800 dark:bg-slate-900 dark:text-amber-400"
-          title="24-Hour Military Operations Clock"
-        >
-          <span>{clock}</span>
-          <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">HRS</span>
-        </div>
-
-        {/* Online/Offline Sync Status Pill */}
-        <button
-          type="button"
-          onClick={() => {
-            void triggerSync();
-          }}
-          disabled={isSyncing}
-          title={
-            isCloudEnabled
-              ? `Cloud Sync Active — Click to sync now (${pendingOutboxCount} pending)`
-              : `Local Offline Mode (IndexedDB) — ${pendingOutboxCount} local changes queued for optional cloud sync`
-          }
-          className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${
-            !isOnline
-              ? 'border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-300'
-              : isCloudEnabled
-              ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 dark:text-emerald-300'
-              : 'border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
-          }`}
-        >
-          {isSyncing ? (
-            <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-          ) : !isOnline ? (
-            <WifiOff className="h-3.5 w-3.5" />
-          ) : isCloudEnabled ? (
-            <Cloud className="h-3.5 w-3.5" />
-          ) : (
-            <CloudOff className="h-3.5 w-3.5" />
-          )}
-
-          <span className="hidden lg:inline">
-            {!isOnline
-              ? 'Offline'
-              : isCloudEnabled
-              ? 'Cloud Synced'
-              : 'Local Offline Mode'}
-          </span>
-
-          {pendingOutboxCount > 0 && (
-            <span className="font-mono-tabular rounded-full bg-amber-500/20 px-1.5 py-0.2 text-[10px] font-extrabold text-amber-700 dark:text-amber-300">
-              {pendingOutboxCount}
-            </span>
-          )}
-        </button>
-
-        {/* Tactical Dark / Daylight Mode Toggle */}
-        <button
-          type="button"
-          onClick={toggleTheme}
-          className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-100 text-slate-700 transition hover:bg-slate-200 dark:border-slate-800 dark:bg-slate-900 dark:text-amber-400 dark:hover:bg-slate-800"
-          title={theme === 'dark' ? 'Switch to Daylight Mode' : 'Switch to Tactical Dark Mode'}
-          aria-label={theme === 'dark' ? 'Switch to Daylight Mode' : 'Switch to Tactical Dark Mode'}
-        >
-          {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-        </button>
-
-        {/* Quick Crew PIN Switcher Button */}
-        <button
-          type="button"
-          onClick={() => setPinModalOpen(true)}
-          className="flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-left transition hover:bg-amber-500/20 dark:border-amber-500/40 dark:bg-amber-500/15"
-          title="Quick Crew PIN Switcher"
-        >
-          <KeyRound className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-          <div className="hidden leading-tight sm:block">
-            <div className="max-w-[120px] truncate text-xs font-bold text-slate-900 dark:text-slate-100">
-              {activeMember ? `${activeMember.rank.split(' ')[0]} ${activeMember.lastName}` : 'Switch Crew'}
+          {/* Quick Crew PIN Switcher Button */}
+          <button
+            type="button"
+            onClick={() => setPinModalOpen(true)}
+            className="flex items-center gap-2 rounded-[4px] border border-[#C81E1E]/40 bg-white px-2.5 py-1 text-left transition hover:bg-[#FEF2F2] dark:border-[#DC2626]/50 dark:bg-[#121D27] dark:hover:bg-[#1E2F3D]"
+            title="Quick Crew PIN Switcher"
+          >
+            <KeyRound className="h-4 w-4 shrink-0 text-[#C81E1E] dark:text-amber-400" />
+            <div className="hidden leading-tight sm:block">
+              <div className="max-w-[120px] truncate text-xs font-bold text-[#0F172A] dark:text-slate-100">
+                {activeMember
+                  ? `${activeMember.rank.split(' ')[0]} ${activeMember.lastName}`
+                  : 'Switch Crew'}
+              </div>
+              <div className="font-mono-tabular text-[10px] font-semibold text-[#C81E1E] dark:text-amber-400">
+                {activeMember ? `#${activeMember.badgeNumber} • ${activeMember.role}` : 'PIN Switch'}
+              </div>
             </div>
-            <div className="font-mono-tabular text-[10px] font-semibold text-amber-700 dark:text-amber-400">
-              {activeMember ? `#${activeMember.badgeNumber} • ${activeMember.role}` : 'PIN Switch'}
-            </div>
-          </div>
-        </button>
+          </button>
+        </div>
       </div>
     </header>
   );

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 64" fill="none" role="img" aria-label="PIZ HSE — Enterprise Risk Controls | Recognize • Evaluate • Mitigate">
+  <defs>
+    <linearGradient id="alpinePeakGrad" x1="8" y1="8" x2="54" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5B8FA8" />
+      <stop offset="55%" stop-color="#4A7C9B" />
+      <stop offset="100%" stop-color="#2C3E50" />
+    </linearGradient>
+    <linearGradient id="glacierFacet" x1="28" y1="10" x2="44" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F1F5F9" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#5B8FA8" stop-opacity="0.45" />
+    </linearGradient>
+  </defs>
+
+  <!-- Emblem Container -->
+  <rect x="4" y="6" width="52" height="52" rx="12" fill="#1E293B" />
+  <rect x="5" y="7" width="50" height="50" rx="11" stroke="#4A7C9B" stroke-opacity="0.45" stroke-width="1.2" />
+
+  <!-- Subtle glacier contour lines -->
+  <path d="M9 48 C18 44, 26 46, 34 42 C41 39, 46 41, 51 39" stroke="#5B8FA8" stroke-opacity="0.35" stroke-width="1.2" stroke-linecap="round" />
+  <path d="M9 52 C20 49, 30 51, 40 47 C45 45, 48 46, 51 45" stroke="#5B8FA8" stroke-opacity="0.25" stroke-width="1" stroke-linecap="round" />
+
+  <!-- Secondary alpine ridge -->
+  <path d="M12 45 L24 25 L34 45 Z" fill="#2C3E50" />
+  <!-- Primary alpine peak -->
+  <path d="M20 45 L34 15 L48 45 Z" fill="url(#alpinePeakGrad)" />
+  <!-- Glacier snow cap & sunlit facet -->
+  <path d="M34 15 L39.5 26.8 L35.2 24.8 L32.8 27.6 L29.2 25.1 Z" fill="url(#glacierFacet)" />
+  <path d="M24 25 L27.6 31.6 L24.8 30.4 L22.2 32.1 L20.5 30.8 Z" fill="#F1F5F9" fill-opacity="0.75" />
+
+  <!-- Wordmark -->
+  <text x="68" y="34" fill="#1E293B" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="2.4">
+    PIZHSE
+  </text>
+  <text x="69" y="49" fill="#4A7C9B" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="600" letter-spacing="1.6">
+    CAIRN SUITE
+  </text>
+</svg>

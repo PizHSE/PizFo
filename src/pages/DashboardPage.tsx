@@ -107,11 +107,11 @@ export function DashboardPage() {
       {/* Page Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#C81E1E] dark:text-amber-400">
             <Gauge className="h-4 w-4" />
             <span>Station Readiness Overview</span>
           </div>
-          <h2 className="mt-1 text-2xl font-black tracking-tight text-slate-900 dark:text-white">
+          <h2 className="mt-1 text-2xl font-black tracking-tight text-[#0F172A] dark:text-white">
             Command Dashboard
           </h2>
         </div>
@@ -291,9 +291,9 @@ export function DashboardPage() {
                 className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900/70"
               >
                 {/* Station Group Header */}
-                <div className="flex flex-col gap-2 border-b border-slate-200 bg-slate-50 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800 dark:bg-slate-950/60">
+                <div className="flex flex-col gap-2 border-b border-[#C6D4DE] bg-[#E7EFF4]/85 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between dark:border-[#263B4D] dark:bg-[#16232F]/90">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/15 font-mono-tabular text-sm font-black text-amber-700 dark:text-amber-400">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#C81E1E]/35 bg-[#C81E1E]/10 font-mono-tabular text-sm font-black text-[#C81E1E] dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-400">
                       S{station.stationNumber}
                     </div>
                     <div>

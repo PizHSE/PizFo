@@ -2,6 +2,19 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --color-slate-deep: #0F172A;
+  --color-alpine-navy: #182633;
+  --color-alpine-deep: #121D27;
+  --color-glacier-steel: #334E61;
+  --color-glacier-mist: #4A7C9B;
+  --color-frost-surface: #EBF0F4;
+  --color-engine-red: #C81E1E;
+  --color-apparatus-gold: #D97706;
+  --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
 @layer base {
   :root {
     color-scheme: light;
@@ -12,13 +25,65 @@
   }
 
   body {
-    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   .font-mono-tabular {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
+
+  /* Precision Swiss-Industrial Table Rhythm (mirrors Cairn Suite) */
+  table thead {
+    background-color: #E7EFF4;
+  }
+
+  .dark table thead {
+    background-color: #13202B;
+  }
+
+  table th {
+    letter-spacing: 0.04em;
+    font-weight: 600;
+  }
+
+  table td {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Morteratsch Glacier Topographic Contour Canvas — Cool Alpine Mist (Daylight) */
+.pizfo-topo-canvas {
+  background-color: #EBF0F4;
+  background-image: url("./assets/morteratsch-contours-light.svg");
+  background-size: 1100px auto;
+  background-repeat: repeat;
+  background-attachment: fixed;
+}
+
+/* Tactical Night-Shift Alpine Navy Topographic Canvas (Dark Mode) */
+.dark .pizfo-topo-canvas {
+  background-color: #111B24;
+  background-image: url("./assets/morteratsch-contours-dark.svg");
+  background-size: 900px auto;
+  background-repeat: repeat;
+  background-attachment: fixed;
+}
+
+/* Morteratsch Glacier Topographic Contour Sidebar — Always Alpine Navy (mirrors Cairn Suite) */
+.pizfo-topo-sidebar {
+  background-color: #182633;
+  background-image: url("./assets/morteratsch-contours-dark.svg");
+  background-size: 300px auto;
+  background-repeat: repeat-y;
+}
+
+/* Fire Department Engine-Red & Apparatus-Brass Tactical Accent Stripe */
+.pizfo-fire-stripe {
+  background: linear-gradient(90deg, #991B1B 0%, #DC2626 52%, #D97706 100%);
 }
 
 /* Subtle tactical scrollbars */
@@ -32,19 +97,19 @@
 }
 
 .dark ::-webkit-scrollbar-thumb {
-  background: #1e293b;
+  background: #263B4D;
   border-radius: 4px;
 }
 
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: #334E61;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #B5C7D3;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #8FA9BC;
 }

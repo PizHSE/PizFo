@@ -27,7 +27,7 @@ interface AppContextValue {
   triggerSync: () => Promise<SyncResult>;
 }
 
-const THEME_STORAGE_KEY = 'pizfo_theme_v1';
+const THEME_STORAGE_KEY = 'pizfo_theme_v2';
 const ACTIVE_MEMBER_KEY = 'pizfo_active_member_v1';
 const ACTIVE_STATION_KEY = 'pizfo_active_station_v1';
 
@@ -37,7 +37,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>(() => {
     const saved = localStorage.getItem(THEME_STORAGE_KEY);
-    return saved === 'light' ? 'light' : 'dark';
+    return saved === 'dark' ? 'dark' : 'light';
   });
   const [activeStationId, setActiveStationIdState] = useState<string>(() => {
     return localStorage.getItem(ACTIVE_STATION_KEY) || 'ALL';
