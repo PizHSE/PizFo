@@ -8,6 +8,7 @@ import { MaintenancePage } from './pages/MaintenancePage';
 import { SchedulingPage } from './pages/SchedulingPage';
 import { NerisIncidentsPage } from './pages/NerisIncidentsPage';
 import { TacticalPreplansPage } from './pages/TacticalPreplansPage';
+import { ActiveResponsePage } from './pages/ActiveResponsePage';
 
 function AppRoutes() {
   const { ready } = useAppContext();
@@ -30,6 +31,7 @@ function AppRoutes() {
       <Route element={<AppShell />}>
         <Route path="/" element={<DashboardPage />} />
         <Route path="/admin" element={<AdminPage />} />
+        <Route path="/modules/active-response" element={<ActiveResponsePage />} />
         <Route path="/modules/apparatus-checks" element={<ApparatusChecksPage />} />
         <Route path="/modules/maintenance" element={<MaintenancePage />} />
         <Route path="/modules/scheduling" element={<SchedulingPage />} />

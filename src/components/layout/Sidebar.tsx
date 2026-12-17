@@ -110,7 +110,7 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
                 Operations Modules
               </span>
               <span className="font-mono-tabular text-[9px] font-semibold uppercase tracking-wider text-amber-400/90">
-                5 Live
+                6 Live
               </span>
             </div>
           ) : (

@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type {
+  ActiveDispatch,
   Apparatus,
   AttendanceException,
   CompartmentConfig,
@@ -14,6 +15,7 @@ import type {
   SyncOperation,
   SyncOutboxItem,
   SyncTableName,
+  TacticalMarker,
   TacticalPreplan,
   TruckCheckSubmission,
   WorkOrder,
@@ -35,6 +37,8 @@ export class PizfoDatabase extends Dexie {
   incidents!: EntityTable<NerisIncident, 'id'>;
   preplans!: EntityTable<TacticalPreplan, 'id'>;
   hydrants!: EntityTable<Hydrant, 'id'>;
+  tacticalMarkers!: EntityTable<TacticalMarker, 'id'>;
+  activeDispatches!: EntityTable<ActiveDispatch, 'id'>;
 
   constructor() {
     super('pizfo_db_v1');
@@ -94,6 +98,26 @@ export class PizfoDatabase extends Dexie {
       incidents: 'id, incidentNumber, stationId, nerisTypeCode, status, alarmAt, updatedAt',
       preplans: 'id, stationId, occupancyName, occupancyType, updatedAt',
       hydrants: 'id, stationId, hydrantNumber, nfpa291Color, status, updatedAt',
+    });
+
+    this.version(5).stores({
+      departmentSettings: 'id, updatedAt',
+      stations: 'id, stationNumber, isActive, updatedAt',
+      apparatus: 'id, stationId, unitDesignator, status, isFrontLine, updatedAt',
+      members: 'id, badgeNumber, stationId, role, seniorityRank, pin, onDuty, isActive, updatedAt',
+      syncOutbox: '++id, tableName, recordId, createdAt',
+      truckCheckSubmissions: 'id, apparatusId, stationId, submittedAt, checkType, updatedAt',
+      workOrders: 'id, apparatusId, stationId, status, priority, createdAt, updatedAt',
+      shiftAssignments: 'id, stationId, date, memberId, status, updatedAt',
+      shiftSwaps: 'id, shiftAssignmentId, stationId, date, status, proposingMemberId, createdAt, updatedAt',
+      attendanceExceptions: 'id, shiftAssignmentId, memberId, stationId, date, exceptionType, createdAt, updatedAt',
+      notificationLogs: 'id, eventType, createdAt',
+      compartmentConfigs: 'id, apparatusId, zone, updatedAt',
+      incidents: 'id, incidentNumber, stationId, nerisTypeCode, status, alarmAt, updatedAt',
+      preplans: 'id, stationId, occupancyName, occupancyType, updatedAt',
+      hydrants: 'id, stationId, hydrantNumber, nfpa291Color, status, updatedAt',
+      tacticalMarkers: 'id, stationId, markerType, updatedAt',
+      activeDispatches: 'id, incidentNumber, stationId, status, createdAt, updatedAt',
     });
   }
 }
@@ -432,5 +456,48 @@ export async function deleteHydrant(hydrantId: string): Promise<void> {
   await db.transaction('rw', db.hydrants, db.syncOutbox, async () => {
     await db.hydrants.delete(hydrantId);
     await enqueueOutbox('hydrants', hydrantId, 'DELETE', null);
+  });
+}
+
+// ---------- Module 6: Active CAD Dispatch & Department Tactical Map Markers ----------
+
+export async function saveActiveDispatch(dispatch: ActiveDispatch): Promise<void> {
+  const record: ActiveDispatch = { ...dispatch, updatedAt: new Date().toISOString() };
+  await db.transaction('rw', db.activeDispatches, db.syncOutbox, async () => {
+    await db.activeDispatches.put(record);
+    await enqueueOutbox('activeDispatches', record.id, 'UPSERT', record as unknown as Record<string, unknown>);
+  });
+}
+
+export async function deleteActiveDispatch(dispatchId: string): Promise<void> {
+  await db.transaction('rw', db.activeDispatches, db.syncOutbox, async () => {
+    await db.activeDispatches.delete(dispatchId);
+    await enqueueOutbox('activeDispatches', dispatchId, 'DELETE', null);
+  });
+}
+
+export async function saveTacticalMarker(marker: TacticalMarker): Promise<void> {
+  const record: TacticalMarker = { ...marker, updatedAt: new Date().toISOString() };
+  await db.transaction('rw', db.tacticalMarkers, db.syncOutbox, async () => {
+    await db.tacticalMarkers.put(record);
+    await enqueueOutbox('tacticalMarkers', record.id, 'UPSERT', record as unknown as Record<string, unknown>);
+  });
+}
+
+export async function bulkImportTacticalMarkers(markers: TacticalMarker[]): Promise<void> {
+  const now = new Date().toISOString();
+  const stamped = markers.map((m) => ({ ...m, updatedAt: now }));
+  await db.transaction('rw', db.tacticalMarkers, db.syncOutbox, async () => {
+    await db.tacticalMarkers.bulkPut(stamped);
+    for (const m of stamped) {
+      await enqueueOutbox('tacticalMarkers', m.id, 'UPSERT', m as unknown as Record<string, unknown>);
+    }
+  });
+}
+
+export async function deleteTacticalMarker(markerId: string): Promise<void> {
+  await db.transaction('rw', db.tacticalMarkers, db.syncOutbox, async () => {
+    await db.tacticalMarkers.delete(markerId);
+    await enqueueOutbox('tacticalMarkers', markerId, 'DELETE', null);
   });
 }

@@ -10,6 +10,7 @@ import {
   Lock,
   Settings,
   ShieldAlert,
+  Siren,
   Truck,
   Users,
   Wrench,
@@ -60,6 +61,13 @@ export function DashboardPage() {
   const shifts = useLiveQuery(() => db.shiftAssignments.toArray(), []) ?? [];
   const incidents = useLiveQuery(() => db.incidents.toArray(), []) ?? [];
   const preplans = useLiveQuery(() => db.preplans.toArray(), []) ?? [];
+  const activeDispatches = useLiveQuery(() => db.activeDispatches.toArray(), []) ?? [];
+
+  const liveCadAlert = activeDispatches.find(
+    (d) =>
+      d.status !== 'CLEARED' &&
+      (activeStationId === 'ALL' || d.stationId === activeStationId)
+  );
 
   const filteredStations =
     activeStationId === 'ALL'
@@ -104,6 +112,36 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
+      {/* Live CAD Dispatch Alert Banner */}
+      {liveCadAlert && (
+        <div className="flex flex-col justify-between gap-3 rounded-xl border-2 border-[#C81E1E] bg-[#FEF2F2] px-4 py-3 shadow-sm sm:flex-row sm:items-center dark:border-[#DC2626] dark:bg-[#2A1418]">
+          <div className="flex items-start gap-3">
+            <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#C81E1E] text-white">
+              <Siren className="h-5 w-5 animate-pulse" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono-tabular rounded bg-[#C81E1E] px-1.5 py-0.5 text-[10px] font-black uppercase text-white">
+                  ACTIVE CAD • #{liveCadAlert.incidentNumber}
+                </span>
+                <span className="text-xs font-bold text-[#991B1B] dark:text-amber-300">
+                  {liveCadAlert.districtZone}
+                </span>
+              </div>
+              <div className="mt-0.5 text-sm font-black text-[#0F172A] dark:text-white">
+                {liveCadAlert.callType} — {liveCadAlert.address}
+              </div>
+            </div>
+          </div>
+          <Link
+            to="/modules/active-response"
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[4px] bg-[#C81E1E] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#B91C1C]"
+          >
+            Open Tactical Map &amp; Preplan →
+          </Link>
+        </div>
+      )}
+
       {/* Page Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -467,11 +505,13 @@ export function DashboardPage() {
             </p>
           </div>
         </div>
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
           {PLUGIN_MODULE_SLOTS.map((mod) => {
             const Icon = mod.icon;
             const badgeText =
-              mod.id === 'apparatus-checks'
+              mod.id === 'active-response'
+                ? `${activeDispatches.filter((d) => d.status !== 'CLEARED' && (activeStationId === 'ALL' || d.stationId === activeStationId)).length} Active`
+                : mod.id === 'apparatus-checks'
                 ? `${checks.filter((c) => activeStationId === 'ALL' || c.stationId === activeStationId).length} Logs`
                 : mod.id === 'maintenance'
                 ? `${workOrders.filter((w) => w.status !== 'RESOLVED' && (activeStationId === 'ALL' || w.stationId === activeStationId)).length} Open`

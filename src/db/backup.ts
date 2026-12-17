@@ -1,7 +1,7 @@
 import { db } from './database';
 import type { BackupPayload } from '../types/models';
 
-export const BACKUP_SCHEMA_VERSION = 3;
+export const BACKUP_SCHEMA_VERSION = 5;
 
 export async function exportDatabaseBackup(): Promise<BackupPayload> {
   const [
@@ -18,6 +18,8 @@ export async function exportDatabaseBackup(): Promise<BackupPayload> {
     incidents,
     preplans,
     hydrants,
+    tacticalMarkers,
+    activeDispatches,
   ] = await Promise.all([
     db.departmentSettings.toArray(),
     db.stations.toArray(),
@@ -32,6 +34,8 @@ export async function exportDatabaseBackup(): Promise<BackupPayload> {
     db.incidents.toArray(),
     db.preplans.toArray(),
     db.hydrants.toArray(),
+    db.tacticalMarkers.toArray(),
+    db.activeDispatches.toArray(),
   ]);
 
   return {
@@ -53,6 +57,8 @@ export async function exportDatabaseBackup(): Promise<BackupPayload> {
       incidents,
       preplans,
       hydrants,
+      tacticalMarkers,
+      activeDispatches,
     },
   };
 }
@@ -109,6 +115,8 @@ export async function importDatabaseBackup(jsonText: string): Promise<{
     incidents = [],
     preplans = [],
     hydrants = [],
+    tacticalMarkers = [],
+    activeDispatches = [],
   } = candidate.data;
 
   await db.transaction(
@@ -127,6 +135,8 @@ export async function importDatabaseBackup(jsonText: string): Promise<{
       db.incidents,
       db.preplans,
       db.hydrants,
+      db.tacticalMarkers,
+      db.activeDispatches,
       db.syncOutbox,
     ],
     async () => {
@@ -143,6 +153,8 @@ export async function importDatabaseBackup(jsonText: string): Promise<{
       await db.incidents.clear();
       await db.preplans.clear();
       await db.hydrants.clear();
+      await db.tacticalMarkers.clear();
+      await db.activeDispatches.clear();
       await db.syncOutbox.clear();
 
       if (departmentSettings.length > 0) await db.departmentSettings.bulkPut(departmentSettings);
@@ -158,6 +170,8 @@ export async function importDatabaseBackup(jsonText: string): Promise<{
       if (incidents.length > 0) await db.incidents.bulkPut(incidents);
       if (preplans.length > 0) await db.preplans.bulkPut(preplans);
       if (hydrants.length > 0) await db.hydrants.bulkPut(hydrants);
+      if (tacticalMarkers.length > 0) await db.tacticalMarkers.bulkPut(tacticalMarkers);
+      if (activeDispatches.length > 0) await db.activeDispatches.bulkPut(activeDispatches);
     }
   );
 

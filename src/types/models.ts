@@ -44,6 +44,8 @@ export interface Station {
   stationNumber: string;
   name: string;
   address: string;
+  lat?: number;
+  lng?: number;
   minStaffing: number;
   activeStaffing: number;
   isActive: boolean;
@@ -241,7 +243,8 @@ export type NotificationEventType =
   | 'SWAP_ACCEPTED'
   | 'SWAP_APPROVED'
   | 'SWAP_DENIED'
-  | 'SENIORITY_DRAFT_TURN';
+  | 'SENIORITY_DRAFT_TURN'
+  | 'CAD_DISPATCH_ALERT';
 
 export interface NotificationLog {
   id: string;
@@ -308,6 +311,10 @@ export interface TacticalPreplan {
   stationId: string;
   occupancyName: string;
   address: string;
+  lat?: number;
+  lng?: number;
+  fdcLat?: number;
+  fdcLng?: number;
   occupancyType: OccupancyType;
   constructionType: string;
   roofType: string;
@@ -336,12 +343,56 @@ export interface Hydrant {
   stationId: string;
   hydrantNumber: string;
   location: string;
+  lat?: number;
+  lng?: number;
   flowGpm: number;
   nfpa291Color: Nfpa291Color;
   staticPsi: number;
   mainSizeInches: number;
   status: 'IN_SERVICE' | 'OUT_OF_SERVICE';
   notes: string;
+  updatedAt: string;
+}
+
+// ---------- Module 6: Active CAD Dispatch & Tactical Map Markers ----------
+
+export type TacticalMarkerType =
+  | 'FDC'
+  | 'KNOX_BOX'
+  | 'DRY_HYDRANT'
+  | 'DRAFTING_SITE'
+  | 'HAZMAT_STORAGE'
+  | 'LANDING_ZONE'
+  | 'ACCESS_GATE';
+
+export interface TacticalMarker {
+  id: string;
+  stationId: string;
+  label: string;
+  markerType: TacticalMarkerType;
+  lat: number;
+  lng: number;
+  notes: string;
+  updatedAt: string;
+}
+
+export interface ActiveDispatch {
+  id: string;
+  incidentNumber: string;
+  stationId: string;
+  callType: string;
+  nerisTypeCode: NerisIncidentType;
+  address: string;
+  districtZone: string;
+  lat: number;
+  lng: number;
+  alarmAt: string;
+  respondingUnitIds: string[];
+  matchedPreplanId: string | null;
+  status: 'ACTIVE' | 'ENROUTE' | 'ON_SCENE' | 'CLEARED';
+  notes: string;
+  rawPayload?: string;
+  createdAt: string;
   updatedAt: string;
 }
 
@@ -360,7 +411,9 @@ export type SyncTableName =
   | 'compartmentConfigs'
   | 'incidents'
   | 'preplans'
-  | 'hydrants';
+  | 'hydrants'
+  | 'tacticalMarkers'
+  | 'activeDispatches';
 
 export type SyncOperation = 'UPSERT' | 'DELETE';
 
@@ -401,6 +454,8 @@ export interface BackupPayload {
     incidents?: NerisIncident[];
     preplans?: TacticalPreplan[];
     hydrants?: Hydrant[];
+    tacticalMarkers?: TacticalMarker[];
+    activeDispatches?: ActiveDispatch[];
   };
 }
 

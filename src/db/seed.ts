@@ -2,6 +2,7 @@ import { db } from './database';
 import {
   computeNfpa291Color,
   DEFAULT_NERIS_REQUIRED_FIELDS,
+  type ActiveDispatch,
   type Apparatus,
   type AttendanceException,
   type DepartmentSettings,
@@ -12,6 +13,7 @@ import {
   type ShiftAssignment,
   type ShiftSwap,
   type Station,
+  type TacticalMarker,
   type TacticalPreplan,
   type TruckCheckSubmission,
   type WorkOrder,
@@ -42,6 +44,8 @@ export function buildDemoSeedData(): {
   incidents: NerisIncident[];
   preplans: TacticalPreplan[];
   hydrants: Hydrant[];
+  tacticalMarkers: TacticalMarker[];
+  activeDispatches: ActiveDispatch[];
 } {
   const ts = nowIso();
   const today = offsetDateIso(0);
@@ -69,6 +73,8 @@ export function buildDemoSeedData(): {
       stationNumber: '1',
       name: 'Station 1 — Headquarters',
       address: '410 Main St, Pine Valley, WI',
+      lat: 44.9591,
+      lng: -89.6301,
       minStaffing: 4,
       activeStaffing: 4,
       isActive: true,
@@ -79,6 +85,8 @@ export function buildDemoSeedData(): {
       stationNumber: '2',
       name: 'Station 2 — Westside',
       address: '1850 Ridgeway Blvd, Pine Valley, WI',
+      lat: 44.9628,
+      lng: -89.6625,
       minStaffing: 3,
       activeStaffing: 2,
       isActive: true,
@@ -658,6 +666,10 @@ export function buildDemoSeedData(): {
       stationId: 'stn-1',
       occupancyName: 'Pine Valley Timber & Truss Co.',
       address: '910 Industrial Pkwy, Pine Valley, WI',
+      lat: 44.9675,
+      lng: -89.6184,
+      fdcLat: 44.9672,
+      fdcLng: -89.6188,
       occupancyType: 'INDUSTRIAL',
       constructionType: 'Type III-B (Ordinary / Unprotected)',
       roofType: 'Bowstring Wood Truss — Early Collapse Hazard',
@@ -683,6 +695,10 @@ export function buildDemoSeedData(): {
       stationId: 'stn-2',
       occupancyName: 'Westside Elementary School',
       address: '2100 Ridgeway Blvd, Pine Valley, WI',
+      lat: 44.9649,
+      lng: -89.6712,
+      fdcLat: 44.9646,
+      fdcLng: -89.6708,
       occupancyType: 'SCHOOL_ASSEMBLY',
       constructionType: 'Type II-B (Non-Combustible Masonry / Steel)',
       roofType: 'Open-Web Steel Bar Joist w/ Membrane Deck',
@@ -711,6 +727,8 @@ export function buildDemoSeedData(): {
       stationId: 'stn-1',
       hydrantNumber: 'HYD-101',
       location: '410 Main St & Pine Ave (Front of Station 1)',
+      lat: 44.9594,
+      lng: -89.6296,
       flowGpm: 1750,
       nfpa291Color: computeNfpa291Color(1750),
       staticPsi: 68,
@@ -724,6 +742,8 @@ export function buildDemoSeedData(): {
       stationId: 'stn-1',
       hydrantNumber: 'HYD-104',
       location: '910 Industrial Pkwy & Mill Rd (Timber Co. Alpha)',
+      lat: 44.9671,
+      lng: -89.6194,
       flowGpm: 1250,
       nfpa291Color: computeNfpa291Color(1250),
       staticPsi: 58,
@@ -737,6 +757,8 @@ export function buildDemoSeedData(): {
       stationId: 'stn-2',
       hydrantNumber: 'HYD-201',
       location: '2100 Ridgeway Blvd (Westside Elementary)',
+      lat: 44.9645,
+      lng: -89.6718,
       flowGpm: 1650,
       nfpa291Color: computeNfpa291Color(1650),
       staticPsi: 64,
@@ -750,6 +772,8 @@ export function buildDemoSeedData(): {
       stationId: 'stn-2',
       hydrantNumber: 'HYD-208',
       location: 'County Rd K & Cedar Creek Ln (Rural Fringe)',
+      lat: 44.9718,
+      lng: -89.6542,
       flowGpm: 650,
       nfpa291Color: computeNfpa291Color(650),
       staticPsi: 42,
@@ -763,12 +787,78 @@ export function buildDemoSeedData(): {
       stationId: 'stn-2',
       hydrantNumber: 'HYD-212',
       location: 'Old Mill Rd & Riverbend Trail',
+      lat: 44.9532,
+      lng: -89.6438,
       flowGpm: 380,
       nfpa291Color: computeNfpa291Color(380),
       staticPsi: 35,
       mainSizeInches: 4,
       status: 'OUT_OF_SERVICE',
       notes: 'Class C low-flow / stem repair scheduled by Water Dept — bagged OOS',
+      updatedAt: ts,
+    },
+  ];
+
+  const tacticalMarkers: TacticalMarker[] = [
+    {
+      id: 'mrk-01',
+      stationId: 'stn-1',
+      label: 'FDC — Timber & Truss Alpha/Bravo',
+      markerType: 'FDC',
+      lat: 44.9672,
+      lng: -89.6188,
+      notes: '2.5" Siamese connection near main office entry; supply from HYD-104 (120 ft).',
+      updatedAt: ts,
+    },
+    {
+      id: 'mrk-02',
+      stationId: 'stn-1',
+      label: 'Knox Box — Timber & Truss Main Door',
+      markerType: 'KNOX_BOX',
+      lat: 44.9676,
+      lng: -89.6181,
+      notes: '5 ft right of Alpha office entry; holds riser room & electric disconnect keys.',
+      updatedAt: ts,
+    },
+    {
+      id: 'mrk-03',
+      stationId: 'stn-2',
+      label: 'Dry Hydrant / Drafting Site — Cedar Creek Bridge',
+      markerType: 'DRY_HYDRANT',
+      lat: 44.9704,
+      lng: -89.6565,
+      notes: '6" NST steamer dry hydrant; year-round 1000 GPM draft for rural tanker fill.',
+      updatedAt: ts,
+    },
+    {
+      id: 'mrk-04',
+      stationId: 'stn-2',
+      label: 'Medical Helicopter LZ — Westside Athletic Field',
+      markerType: 'LANDING_ZONE',
+      lat: 44.9661,
+      lng: -89.6701,
+      notes: '150x150 ft clear turf north of school; watch light poles on south perimeter.',
+      updatedAt: ts,
+    },
+  ];
+
+  const activeDispatches: ActiveDispatch[] = [
+    {
+      id: 'dsp-01',
+      incidentNumber: '2026-00531',
+      stationId: 'stn-1',
+      callType: 'Commercial Structure Fire — Smoke Showing in Mill',
+      nerisTypeCode: 'FIRE_STRUCTURE',
+      address: '910 Industrial Pkwy, Pine Valley, WI',
+      districtZone: 'Box 1-4 (Industrial Corridor)',
+      lat: 44.9675,
+      lng: -89.6184,
+      alarmAt: ts,
+      respondingUnitIds: ['app-e1', 'app-l1', 'app-r2'],
+      matchedPreplanId: 'pre-01',
+      status: 'ACTIVE',
+      notes: 'CAD Page: Caller reports heavy smoke from sawdust collector / truss roofline. Auto-matched Pine Valley Timber & Truss Co. preplan.',
+      createdAt: ts,
       updatedAt: ts,
     },
   ];
@@ -787,6 +877,8 @@ export function buildDemoSeedData(): {
     incidents,
     preplans,
     hydrants,
+    tacticalMarkers,
+    activeDispatches,
   };
 }
 
@@ -812,6 +904,8 @@ export async function seedIfEmpty(): Promise<boolean> {
         db.incidents,
         db.preplans,
         db.hydrants,
+        db.tacticalMarkers,
+        db.activeDispatches,
       ],
       async () => {
         await db.departmentSettings.put(seed.settings);
@@ -827,29 +921,54 @@ export async function seedIfEmpty(): Promise<boolean> {
         await db.incidents.bulkPut(seed.incidents);
         await db.preplans.bulkPut(seed.preplans);
         await db.hydrants.bulkPut(seed.hydrants);
+        await db.tacticalMarkers.bulkPut(seed.tacticalMarkers);
+        await db.activeDispatches.bulkPut(seed.activeDispatches);
       }
     );
     return true;
   }
 
-  // Upgrade path for existing local IndexedDB instances moving to v3
-  const [existingSwaps, existingHydrants, existingNotifs] = await Promise.all([
-    db.shiftSwaps.count(),
-    db.hydrants.count(),
-    db.notificationLogs.count(),
+  // Upgrade path for existing local IndexedDB instances moving to v5 (spatial coordinates + tactical markers + active dispatch)
+  const [existingMarkers, existingDispatches, firstStn] = await Promise.all([
+    db.tacticalMarkers.count(),
+    db.activeDispatches.count(),
+    db.stations.get('stn-1'),
   ]);
 
-  if (existingSwaps === 0 && existingHydrants === 0) {
+  if (existingMarkers === 0 && existingDispatches === 0) {
     await db.transaction(
       'rw',
-      [db.shiftSwaps, db.attendanceExceptions, db.notificationLogs, db.hydrants],
+      [db.stations, db.preplans, db.hydrants, db.tacticalMarkers, db.activeDispatches],
       async () => {
-        await db.shiftSwaps.bulkPut(seed.shiftSwaps);
-        await db.attendanceExceptions.bulkPut(seed.attendanceExceptions);
-        if (existingNotifs === 0) {
-          await db.notificationLogs.bulkPut(seed.notificationLogs);
+        // Backfill demo lat/lng onto existing seeded stations/preplans/hydrants if missing
+        if (firstStn && typeof firstStn.lat !== 'number') {
+          for (const stn of seed.stations) {
+            const cur = await db.stations.get(stn.id);
+            if (cur && typeof cur.lat !== 'number') {
+              await db.stations.put({ ...cur, lat: stn.lat, lng: stn.lng });
+            }
+          }
+          for (const pre of seed.preplans) {
+            const cur = await db.preplans.get(pre.id);
+            if (cur && typeof cur.lat !== 'number') {
+              await db.preplans.put({
+                ...cur,
+                lat: pre.lat,
+                lng: pre.lng,
+                fdcLat: pre.fdcLat,
+                fdcLng: pre.fdcLng,
+              });
+            }
+          }
+          for (const hyd of seed.hydrants) {
+            const cur = await db.hydrants.get(hyd.id);
+            if (cur && typeof cur.lat !== 'number') {
+              await db.hydrants.put({ ...cur, lat: hyd.lat, lng: hyd.lng });
+            }
+          }
         }
-        await db.hydrants.bulkPut(seed.hydrants);
+        await db.tacticalMarkers.bulkPut(seed.tacticalMarkers);
+        await db.activeDispatches.bulkPut(seed.activeDispatches);
       }
     );
   }
@@ -876,6 +995,8 @@ export async function resetDemoData(): Promise<void> {
       db.incidents,
       db.preplans,
       db.hydrants,
+      db.tacticalMarkers,
+      db.activeDispatches,
       db.syncOutbox,
     ],
     async () => {
@@ -893,6 +1014,8 @@ export async function resetDemoData(): Promise<void> {
       await db.incidents.clear();
       await db.preplans.clear();
       await db.hydrants.clear();
+      await db.tacticalMarkers.clear();
+      await db.activeDispatches.clear();
       await db.syncOutbox.clear();
 
       await db.departmentSettings.put(seed.settings);
@@ -908,6 +1031,8 @@ export async function resetDemoData(): Promise<void> {
       await db.incidents.bulkPut(seed.incidents);
       await db.preplans.bulkPut(seed.preplans);
       await db.hydrants.bulkPut(seed.hydrants);
+      await db.tacticalMarkers.bulkPut(seed.tacticalMarkers);
+      await db.activeDispatches.bulkPut(seed.activeDispatches);
     }
   );
 }

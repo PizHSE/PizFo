@@ -10,6 +10,8 @@ export interface ParsedCadPayload {
   alarmAt: string;
   enrouteAt: string;
   onSceneAt: string;
+  lat?: number;
+  lng?: number;
   respondingUnitIds: string[];
   rawUnitsMatched: string[];
   narrativeSeed: string;
@@ -127,6 +129,8 @@ export function parseCadInput(rawInput: string, fleet: Apparatus[]): ParsedCadPa
         );
         const enrouteAt = toDateTimeLocal(String(record.enrouteAt ?? record.enroute_at ?? ''));
         const onSceneAt = toDateTimeLocal(String(record.onSceneAt ?? record.on_scene_at ?? ''));
+        const rawLat = Number(record.lat ?? record.latitude);
+        const rawLng = Number(record.lng ?? record.lon ?? record.longitude);
 
         return {
           formatDetected: 'JSON',
@@ -138,6 +142,8 @@ export function parseCadInput(rawInput: string, fleet: Apparatus[]): ParsedCadPa
           alarmAt,
           enrouteAt,
           onSceneAt,
+          lat: !Number.isNaN(rawLat) && rawLat !== 0 ? rawLat : undefined,
+          lng: !Number.isNaN(rawLng) && rawLng !== 0 ? rawLng : undefined,
           respondingUnitIds: matched.ids,
           rawUnitsMatched: matched.labels,
           narrativeSeed: `CAD JSON Import (${incNum}): Dispatched for ${desc || 'incident'} at ${addr || 'location'}. Units: ${
@@ -203,6 +209,8 @@ export function parseCadInput(rawInput: string, fleet: Apparatus[]): ParsedCadPa
   const alarmRaw = extractField(/(?:DISPATCH|ALARM|TIME|SENT)[:\s]+([^\n;]+)/i);
   const enrouteRaw = extractField(/(?:ENROUTE|EN ROUTE)[:\s]+([^\n;]+)/i);
   const onSceneRaw = extractField(/(?:ON SCENE|ARRIVED|ARRIVAL)[:\s]+([^\n;]+)/i);
+  const latRaw = Number(extractField(/(?:LAT|LATITUDE)[:\s]+(-?\d+\.\d+)/i));
+  const lngRaw = Number(extractField(/(?:LON|LNG|LONGITUDE)[:\s]+(-?\d+\.\d+)/i));
 
   const matched = matchApparatusUnits(trimmed, fleet);
 
@@ -216,6 +224,8 @@ export function parseCadInput(rawInput: string, fleet: Apparatus[]): ParsedCadPa
     alarmAt: toDateTimeLocal(alarmRaw),
     enrouteAt: toDateTimeLocal(enrouteRaw),
     onSceneAt: toDateTimeLocal(onSceneRaw),
+    lat: !Number.isNaN(latRaw) && latRaw !== 0 ? latRaw : undefined,
+    lng: !Number.isNaN(lngRaw) && lngRaw !== 0 ? lngRaw : undefined,
     respondingUnitIds: matched.ids,
     rawUnitsMatched: matched.labels,
     narrativeSeed: `CAD Dispatch Import (${incNum}): ${desc || 'Incident'} at ${

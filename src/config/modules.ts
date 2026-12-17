@@ -7,6 +7,7 @@ import {
   CalendarClock,
   Flame,
   MapPinned,
+  Siren,
 } from 'lucide-react';
 
 export interface NavModuleItem {
@@ -43,6 +44,17 @@ export const CORE_NAV_ITEMS: NavModuleItem[] = [
 ];
 
 export const PLUGIN_MODULE_SLOTS: NavModuleItem[] = [
+  {
+    id: 'active-response',
+    label: 'Active Response & Map',
+    shortLabel: 'CAD Map',
+    path: '/modules/active-response',
+    icon: Siren,
+    status: 'ACTIVE',
+    description: 'Live CAD dispatch map with auto-matched preplan HUD, turn-by-turn navigation, NFPA 291 hydrants, and department FDC/POI layers.',
+    plannedTables: ['activeDispatches', 'tacticalMarkers', 'preplans', 'hydrants'],
+    standards: ['CAD Alerting', 'NFPA 291 / 1620 Map'],
+  },
   {
     id: 'apparatus-checks',
     label: 'Apparatus Checks',

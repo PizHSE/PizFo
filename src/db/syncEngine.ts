@@ -30,6 +30,8 @@ const TABLE_MAP: Record<SyncTableName, string> = {
   incidents: 'incidents',
   preplans: 'preplans',
   hydrants: 'hydrants',
+  tacticalMarkers: 'tactical_markers',
+  activeDispatches: 'active_dispatches',
 };
 
 export function getSyncConfig(): SupabaseSyncConfig {
@@ -246,7 +248,9 @@ function toRemoteRow(tableName: SyncTableName, payload: Record<string, unknown>)
     case 'shiftSwaps':
     case 'attendanceExceptions':
     case 'compartmentConfigs':
-    case 'hydrants': {
+    case 'hydrants':
+    case 'tacticalMarkers':
+    case 'activeDispatches': {
       return {
         id: payload.id,
         payload,
@@ -503,6 +507,8 @@ export async function syncNow(): Promise<SyncResult> {
       incidents: 11,
       preplans: 12,
       hydrants: 13,
+      tacticalMarkers: 14,
+      activeDispatches: 15,
     };
     outbox.sort((a, b) => orderWeight[a.tableName] - orderWeight[b.tableName]);
 
