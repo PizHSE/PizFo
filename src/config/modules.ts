@@ -137,14 +137,14 @@ export const PLUGIN_MODULE_SLOTS: NavModuleItem[] = [
   },
   {
     id: 'reports',
-    label: 'Reports & Stipends',
+    label: 'Reports',
     shortLabel: 'Reports',
     path: '/modules/reports',
     icon: BarChart3,
     status: 'ACTIVE',
-    description: 'Master Excel (.xlsx) & printable PDF compliance exports for stipends, SCBA PAKs, NFPA PM, hose tests, and CEs.',
-    plannedTables: ['incidents', 'equipmentAssets', 'hoseTestLogs', 'trainingAssignments'],
-    standards: ['Excel .xlsx', 'Printable PDF'],
+    description: 'City Council executive packets, multi-filter call analysis, NFPA 1710/1720 response KPIs, compliance audits, responder stipends, Excel (.xlsx), and printable PDFs.',
+    plannedTables: ['incidents', 'equipmentAssets', 'hoseTestLogs', 'trainingAssignments', 'vehicleServiceLogs', 'workOrders'],
+    standards: ['City Council PDF', 'Excel .xlsx'],
   },
 ];
 

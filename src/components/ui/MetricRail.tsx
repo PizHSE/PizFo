@@ -21,8 +21,16 @@ const TONE_CLASSES: Record<NonNullable<MetricRailItem['tone']>, string> = {
 };
 
 export function MetricRail({ items }: MetricRailProps) {
+  const lgCols =
+    items.length === 5
+      ? 'lg:grid-cols-5'
+      : items.length === 3
+      ? 'lg:grid-cols-3'
+      : 'lg:grid-cols-4';
   return (
-    <section className="grid grid-cols-1 divide-y divide-[#D5DCE4] rounded-[4px] border border-[#C6D4DE] bg-white sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x dark:divide-[#263B4D] dark:border-[#263B4D] dark:bg-[#182633]">
+    <section
+      className={`grid grid-cols-1 divide-y divide-[#D5DCE4] rounded-[4px] border border-[#C6D4DE] bg-white sm:grid-cols-2 sm:divide-y-0 ${lgCols} lg:divide-x dark:divide-[#263B4D] dark:border-[#263B4D] dark:bg-[#182633]`}
+    >
       {items.map((item, idx) => (
         <div key={idx} className="px-4 py-3.5">
           <div className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#465B6B] dark:text-[#8FB5C9]">

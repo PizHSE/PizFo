@@ -707,6 +707,150 @@ export function buildDemoSeedData(): {
       status: 'COMPLETED',
       updatedAt: ts,
     },
+    {
+      id: 'inc-03',
+      incidentNumber: '2026-00412',
+      stationId: 'stn-1',
+      nerisTypeCode: 'FALSE_ALARM_MALFUNCTION',
+      dispositionCode: 'SYSTEM_RESET_ADVISED',
+      locationAddress: '1420 Commerce Pkwy, Pine Valley, WI',
+      districtZone: 'Box 1-1 (Downtown Commercial)',
+      alarmAt: '2026-12-08T10:12',
+      enrouteAt: '2026-12-08T10:13',
+      onSceneAt: '2026-12-08T10:17',
+      waterOnFireAt: '',
+      controlledAt: '2026-12-08T10:25',
+      clearedAt: '2026-12-08T10:34',
+      respondingUnitIds: ['app-e1', 'app-l1'],
+      respondingMemberIds: ['mem-02', 'mem-04', 'mem-06'],
+      commandOfficer: 'Captain Elena Kowalski',
+      actionsTaken: ['86 - Investigate', '87 - Reset Alarm Panel'],
+      narrative:
+        'Commercial fire alarm activation at Pine Valley Cold Storage. Duct detector fault on RTU-2; no smoke or fire found. Building engineer notified for panel service.',
+      nfpaBenchmark: 'NFPA_1710',
+      status: 'FINALIZED',
+      updatedAt: ts,
+    },
+    {
+      id: 'inc-04',
+      incidentNumber: '2026-00414',
+      stationId: 'stn-2',
+      nerisTypeCode: 'FIRE_WILDLAND',
+      dispositionCode: 'EXTINGUISHED_MOPPED_UP',
+      locationAddress: '4800 Timberline Rd, Pine Valley, WI',
+      districtZone: 'Box 2-3 (Westside WUI)',
+      alarmAt: '2026-12-10T14:26',
+      enrouteAt: '2026-12-10T14:28',
+      onSceneAt: '2026-12-10T14:35',
+      waterOnFireAt: '2026-12-10T14:37',
+      controlledAt: '2026-12-10T15:02',
+      clearedAt: '2026-12-10T15:40',
+      respondingUnitIds: ['app-b2', 'app-e1'],
+      respondingMemberIds: ['mem-03', 'mem-05', 'mem-08', 'mem-10', 'mem-11'],
+      commandOfficer: 'Lieutenant Derrick Holloway',
+      actionsTaken: ['11 - Extinguishment', '14 - Contain Wildland Fire', '86 - Investigate'],
+      narrative:
+        '1.5-acre dry grass and brush fire ignited from unattended debris pile. B-2 flanked west perimeter using pump-and-roll; E-1 supplied tender refill. Fully mopped up and cold-trailed.',
+      nfpaBenchmark: 'NFPA_1720',
+      status: 'FINALIZED',
+      updatedAt: ts,
+    },
+    {
+      id: 'inc-05',
+      incidentNumber: '2026-00415',
+      stationId: 'stn-1',
+      nerisTypeCode: 'HAZMAT_GAS',
+      dispositionCode: 'UTILITY_TURNOVER',
+      locationAddress: '310 Maple Ave, Pine Valley, WI',
+      districtZone: 'Box 1-2 (Central Residential)',
+      alarmAt: '2026-12-11T21:08',
+      enrouteAt: '2026-12-11T21:10',
+      onSceneAt: '2026-12-11T21:14',
+      waterOnFireAt: '',
+      controlledAt: '2026-12-11T21:38',
+      clearedAt: '2026-12-11T22:05',
+      respondingUnitIds: ['app-e1', 'app-r2'],
+      respondingMemberIds: ['mem-02', 'mem-04', 'mem-07', 'mem-09'],
+      commandOfficer: 'Captain Elena Kowalski',
+      actionsTaken: ['42 - HazMat Detection & Monitoring', '51 - Ventilate', '64 - Shut Down Utility'],
+      narrative:
+        'Reported odor of natural gas inside basement. 4-gas meter confirmed 8% LEL near furnace union. Shut off exterior gas meter, ventilated structure to 0% LEL, and turned scene over to gas utility.',
+      nfpaBenchmark: 'NFPA_1710',
+      status: 'COMPLETED',
+      updatedAt: ts,
+    },
+    {
+      id: 'inc-06',
+      incidentNumber: '2026-00416',
+      stationId: 'stn-1',
+      nerisTypeCode: 'EMS_ASSIST',
+      dispositionCode: 'ASSISTED_EMS_UNIT',
+      locationAddress: '890 Cedar Ln, Pine Valley, WI',
+      districtZone: 'Box 1-3 (Southside Residential)',
+      alarmAt: '2026-12-12T03:18',
+      enrouteAt: '2026-12-12T03:20',
+      onSceneAt: '2026-12-12T03:25',
+      waterOnFireAt: '',
+      controlledAt: '2026-12-12T03:40',
+      clearedAt: '2026-12-12T03:52',
+      respondingUnitIds: ['app-e1'],
+      respondingMemberIds: ['mem-04', 'mem-06', 'mem-12'],
+      commandOfficer: 'Captain Elena Kowalski',
+      actionsTaken: ['32 - Non-Clinical EMS Manpower Assist'],
+      narrative:
+        'Dispatched for manpower/extrication assist to County EMS on second-floor access. Crew assisted with safe stairwell egress and returned to quarters. Non-PHI operational record.',
+      nfpaBenchmark: 'NFPA_1720',
+      status: 'FINALIZED',
+      updatedAt: ts,
+    },
+    {
+      id: 'inc-07',
+      incidentNumber: '2026-00419',
+      stationId: 'stn-2',
+      nerisTypeCode: 'SERVICE_LIFT_ASSIST',
+      dispositionCode: 'ASSIST_COMPLETED',
+      locationAddress: '2150 Westview Ct, Pine Valley, WI',
+      districtZone: 'Box 2-2 (Westside Residential)',
+      alarmAt: '2026-12-13T11:50',
+      enrouteAt: '2026-12-13T11:51',
+      onSceneAt: '2026-12-13T11:56',
+      waterOnFireAt: '',
+      controlledAt: '2026-12-13T12:08',
+      clearedAt: '2026-12-13T12:15',
+      respondingUnitIds: ['app-r2'],
+      respondingMemberIds: ['mem-03', 'mem-05', 'mem-11'],
+      commandOfficer: 'Lieutenant Derrick Holloway',
+      actionsTaken: ['73 - Provide Manpower / Lift Assist'],
+      narrative:
+        'Public service lift assist request. Crew assisted resident safely back to chair; no hazards noted. Non-PHI operational record.',
+      nfpaBenchmark: 'NFPA_1720',
+      status: 'COMPLETED',
+      updatedAt: ts,
+    },
+    {
+      id: 'inc-08',
+      incidentNumber: '2026-00423',
+      stationId: 'stn-1',
+      nerisTypeCode: 'GOOD_INTENT_CANCELLED',
+      dispositionCode: 'CANCELLED_EN_ROUTE',
+      locationAddress: 'I-39 Mile Marker 144 NB, Pine Valley, WI',
+      districtZone: 'Box 1-4 (Interstate Corridor)',
+      alarmAt: '2026-12-16T16:05',
+      enrouteAt: '2026-12-16T16:06',
+      onSceneAt: '2026-12-16T16:11',
+      waterOnFireAt: '',
+      controlledAt: '2026-12-16T16:14',
+      clearedAt: '2026-12-16T16:18',
+      respondingUnitIds: ['app-e1', 'app-r2'],
+      respondingMemberIds: ['mem-01', 'mem-02', 'mem-06', 'mem-08'],
+      commandOfficer: 'Chief Marcus Vance',
+      actionsTaken: ['93 - Cancelled / Steam Confirmed'],
+      narrative:
+        'Dispatched for reported vehicle smoke on northbound shoulder. Confirmed overheated radiator steam; State Patrol on scene, no fire hazard. Units cleared.',
+      nfpaBenchmark: 'NFPA_1710',
+      status: 'COMPLETED',
+      updatedAt: ts,
+    },
   ];
 
   const preplans: TacticalPreplan[] = [
@@ -1439,6 +1583,19 @@ export async function seedIfEmpty(): Promise<boolean> {
         }
       }
     );
+  }
+
+  // Backfill expanded demo incidents for Call Analysis & City Council reporting if only the original 2 exist
+  const existingIncidentCount = await db.incidents.count();
+  if (existingIncidentCount <= 2) {
+    await db.transaction('rw', [db.incidents], async () => {
+      for (const inc of seed.incidents) {
+        const cur = await db.incidents.get(inc.id);
+        if (!cur) {
+          await db.incidents.put(inc);
+        }
+      }
+    });
   }
 
   // Upgrade path for existing browsers moving to v6 (SCBA PAKs + NFPA Equipment PM + Vehicle Service History)
