@@ -32,6 +32,7 @@ import {
 } from '../db/database';
 import { useAppContext } from '../context/AppContext';
 import { CadImportModal } from '../components/modals/CadImportModal';
+import { PREPLAN_PIN_META } from '../components/preplans/PreplanMapEditor';
 import { dispatchNotification } from '../services/notificationService';
 import type { ParsedCadPayload } from '../services/cadParser';
 import {
@@ -318,7 +319,7 @@ export function ActiveResponsePage() {
       }
     }
 
-    // 5. Target Hazard Preplans
+    // 5. Target Hazard Preplans (+ Auto-Rendered Shapes, Icons & Measurements for Matched Preplan)
     if (showPreplans) {
       for (const p of preplans) {
         if (typeof p.lat !== 'number' || typeof p.lng !== 'number') continue;
@@ -329,6 +330,50 @@ export function ActiveResponsePage() {
             `<strong>${p.occupancyName}</strong><br/>${p.address}<br/><b>Roof:</b> ${p.roofType}<br/><b>FDC:</b> ${p.fdcLocation}`
           )
           .addTo(group);
+      }
+
+      if (matchedPreplan) {
+        for (const s of matchedPreplan.mapShapes ?? []) {
+          if (s.shapeType === 'CIRCLE' && s.points[0]) {
+            L.circle(s.points[0], {
+              radius: (s.radiusFeet ?? 100) * 0.3048,
+              color: s.color,
+              fillColor: s.color,
+              fillOpacity: 0.22,
+              weight: 2.5,
+            })
+              .bindPopup(`<strong>${s.label}</strong> (${s.radiusFeet ?? 100} ft radius)`)
+              .addTo(group);
+          } else if (s.shapeType === 'POLYGON' && s.points.length >= 3) {
+            L.polygon(s.points, {
+              color: s.color,
+              fillColor: s.color,
+              fillOpacity: 0.24,
+              weight: 2.5,
+            })
+              .bindPopup(`<strong>${s.label}</strong>`)
+              .addTo(group);
+          }
+        }
+        for (const m of matchedPreplan.mapMeasurements ?? []) {
+          if (m.points.length >= 2) {
+            L.polyline(m.points, {
+              color: '#F59E0B',
+              weight: 3,
+              dashArray: '6 6',
+            })
+              .bindPopup(`<strong>${m.label}</strong>: ${formatDistanceImperial(m.distanceFeet)}`)
+              .addTo(group);
+          }
+        }
+        for (const pin of matchedPreplan.mapPins ?? []) {
+          const meta = PREPLAN_PIN_META[pin.iconType];
+          L.marker([pin.lat, pin.lng], {
+            icon: makeBadgeIcon(meta.color, meta.short, '#FEF08A'),
+          })
+            .bindPopup(`<strong>${pin.label}</strong><br/><em>${meta.label}</em>`)
+            .addTo(group);
+        }
       }
     }
 
@@ -354,6 +399,7 @@ export function ActiveResponsePage() {
     hydrants,
     tacticalMarkers,
     preplans,
+    matchedPreplan,
     showHydrants,
     showTacticalMarkers,
     showPreplans,

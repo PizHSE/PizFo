@@ -686,6 +686,47 @@ export function buildDemoSeedData(): {
       hazards: ['Bowstring Truss Roof', 'Sawdust Explosion Hazard', 'Propane Forklift Cylinders (Charlie)'],
       tacticalNotes:
         'No interior roof operations once fire involves truss space. Establish defensive master streams from Ladder 1 on Alpha/Bravo corner.',
+      mapPins: [
+        { id: 'pp-1', iconType: 'FDC', label: 'Alpha/Bravo Siamese FDC', lat: 44.9672, lng: -89.6188, notes: '2.5" Siamese' },
+        { id: 'pp-2', iconType: 'KNOX_BOX', label: 'Main Office Knox Box', lat: 44.9676, lng: -89.6181, notes: '5 ft right of Alpha door' },
+        { id: 'pp-3', iconType: 'CHEMICAL_STORAGE', label: 'Propane & Solvent Drum Cage', lat: 44.9681, lng: -89.6177, notes: '2x 500-gal propane + 110-gal solvent' },
+        { id: 'pp-4', iconType: 'RISER_ROOM', label: 'Bravo Door #3 Fire Pump', lat: 44.9677, lng: -89.6190, notes: '1000 GPM diesel pump' },
+      ],
+      mapShapes: [
+        {
+          id: 'ps-1',
+          shapeType: 'POLYGON',
+          label: 'Bowstring Truss Mill Footprint (No Roof Ops)',
+          color: '#DC2626',
+          points: [
+            [44.9679, -89.6189],
+            [44.9679, -89.6179],
+            [44.9673, -89.6179],
+            [44.9673, -89.6189],
+          ],
+          notes: 'Early collapse hazard once fire enters truss loft',
+        },
+        {
+          id: 'ps-2',
+          shapeType: 'CIRCLE',
+          label: 'Propane / HazMat 100ft Exclusion Zone',
+          color: '#D97706',
+          points: [[44.9681, -89.6177]],
+          radiusFeet: 100,
+          notes: 'Maintain uphill/upwind staging',
+        },
+      ],
+      mapMeasurements: [
+        {
+          id: 'pm-1',
+          label: 'HYD-104 to Alpha/Bravo FDC',
+          points: [
+            [44.9671, -89.6194],
+            [44.9672, -89.6188],
+          ],
+          distanceFeet: 158,
+        },
+      ],
       offlineCachedAt: ts,
       lastReviewedAt: '2026-11-20',
       updatedAt: ts,
@@ -715,6 +756,37 @@ export function buildDemoSeedData(): {
       hazards: ['High Occupant Load (480 students)', 'Bus Loop Apparatus Clearance', 'Solar PV Array on South Wing Roof'],
       tacticalNotes:
         'Stage Rescue 2 on bus loop; keep west lane clear for Ladder 1 aerial access to second-floor classrooms. Rally point is north athletic field.',
+      mapPins: [
+        { id: 'pp-5', iconType: 'FDC', label: 'Bus Loop Island FDC', lat: 44.9646, lng: -89.6708, notes: 'Red strobe mounted above' },
+        { id: 'pp-6', iconType: 'STAGING', label: 'Ladder 1 Aerial Setup Pad', lat: 44.9650, lng: -89.6719, notes: 'Keep west lane clear' },
+        { id: 'pp-7', iconType: 'UTILITY_SHUTOFF', label: 'Delta Mechanical / Boiler Shutoff', lat: 44.9653, lng: -89.6704, notes: 'Door #7 FACP & Gas' },
+      ],
+      mapShapes: [
+        {
+          id: 'ps-3',
+          shapeType: 'POLYGON',
+          label: 'Student Evacuation Rally Area',
+          color: '#059669',
+          points: [
+            [44.9662, -89.6715],
+            [44.9662, -89.6700],
+            [44.9656, -89.6700],
+            [44.9656, -89.6715],
+          ],
+          notes: 'North athletic field',
+        },
+      ],
+      mapMeasurements: [
+        {
+          id: 'pm-2',
+          label: 'HYD-201 to Bus Loop FDC',
+          points: [
+            [44.9645, -89.6718],
+            [44.9646, -89.6708],
+          ],
+          distanceFeet: 262,
+        },
+      ],
       offlineCachedAt: ts,
       lastReviewedAt: '2026-12-01',
       updatedAt: ts,
@@ -957,6 +1029,9 @@ export async function seedIfEmpty(): Promise<boolean> {
                 lng: pre.lng,
                 fdcLat: pre.fdcLat,
                 fdcLng: pre.fdcLng,
+                mapPins: cur.mapPins ?? pre.mapPins,
+                mapShapes: cur.mapShapes ?? pre.mapShapes,
+                mapMeasurements: cur.mapMeasurements ?? pre.mapMeasurements,
               });
             }
           }

@@ -8,6 +8,7 @@ import {
   Droplets,
   Flame,
   KeyRound,
+  Map as MapIcon,
   MapPinned,
   Plus,
   Search,
@@ -15,6 +16,7 @@ import {
   Trash2,
   Zap,
 } from 'lucide-react';
+import { PreplanMapEditor } from '../components/preplans/PreplanMapEditor';
 import {
   db,
   deleteHydrant,
@@ -71,6 +73,7 @@ export function TacticalPreplansPage() {
     useLiveQuery(() => db.hydrants.orderBy('hydrantNumber').toArray(), []) ?? [];
 
   const [view, setView] = useState<'PREPLANS' | 'HYDRANTS'>('PREPLANS');
+  const [activeMapPreplanId, setActiveMapPreplanId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [showPreplanForm, setShowPreplanForm] = useState(false);
   const [showHydrantForm, setShowHydrantForm] = useState(false);
@@ -651,6 +654,20 @@ export function TacticalPreplansPage() {
         </form>
       )}
 
+      {/* ==================== PREPLAN TACTICAL MAP STUDIO ==================== */}
+      {view === 'PREPLANS' &&
+        activeMapPreplanId &&
+        (() => {
+          const mapPreplan = allPreplans.find((p) => p.id === activeMapPreplanId);
+          return mapPreplan ? (
+            <PreplanMapEditor
+              preplan={mapPreplan}
+              hydrants={allHydrants}
+              onClose={() => setActiveMapPreplanId(null)}
+            />
+          ) : null;
+        })()}
+
       {/* ==================== PREPLAN CARDS ==================== */}
       {view === 'PREPLANS' && (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
@@ -685,6 +702,20 @@ export function TacticalPreplansPage() {
                   </div>
 
                   <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setActiveMapPreplanId((cur) => (cur === p.id ? null : p.id))
+                      }
+                      className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition ${
+                        activeMapPreplanId === p.id
+                          ? 'bg-[#C81E1E] text-white'
+                          : 'border border-[#334E61] bg-[#182633] text-white hover:bg-[#334E61] dark:border-amber-500/50 dark:bg-amber-500/20 dark:text-amber-300'
+                      }`}
+                    >
+                      <MapIcon className="h-3.5 w-3.5" />
+                      {activeMapPreplanId === p.id ? 'Hide Map' : 'Tactical Map'}
+                    </button>
                     <button
                       type="button"
                       onClick={() => {
@@ -796,8 +827,11 @@ export function TacticalPreplansPage() {
                 )}
               </div>
 
-              <div className="mt-3 flex items-center justify-between border-t border-slate-200 pt-2.5 text-[11px] text-slate-400 dark:border-slate-800">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2.5 text-[11px] text-slate-400 dark:border-slate-800">
                 <span>Reviewed: <strong className="font-mono-tabular">{p.lastReviewedAt}</strong></span>
+                <span className="font-mono-tabular text-slate-500 dark:text-slate-400">
+                  {(p.mapPins?.length ?? 0)} icons • {(p.mapShapes?.length ?? 0)} zones • {(p.mapMeasurements?.length ?? 0)} dist
+                </span>
                 <span className="font-semibold text-emerald-600 dark:text-emerald-400">
                   ● IndexedDB Offline Ready
                 </span>

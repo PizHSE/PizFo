@@ -306,6 +306,43 @@ export type OccupancyType =
   | 'HEALTHCARE'
   | 'AGRICULTURAL';
 
+export type PreplanPinType =
+  | 'FDC'
+  | 'HYDRANT'
+  | 'CHEMICAL_STORAGE'
+  | 'KNOX_BOX'
+  | 'RISER_ROOM'
+  | 'UTILITY_SHUTOFF'
+  | 'ROOF_ACCESS'
+  | 'STAGING'
+  | 'COLLAPSE_ZONE';
+
+export interface PreplanMapPin {
+  id: string;
+  iconType: PreplanPinType;
+  label: string;
+  lat: number;
+  lng: number;
+  notes?: string;
+}
+
+export interface PreplanMapShape {
+  id: string;
+  shapeType: 'POLYGON' | 'CIRCLE';
+  label: string;
+  color: string;
+  points: [number, number][]; // [lat, lng] vertices (or single [lat, lng] center for CIRCLE)
+  radiusFeet?: number;
+  notes?: string;
+}
+
+export interface PreplanMeasurement {
+  id: string;
+  label: string;
+  points: [number, number][];
+  distanceFeet: number;
+}
+
 export interface TacticalPreplan {
   id: string;
   stationId: string;
@@ -331,6 +368,9 @@ export interface TacticalPreplan {
   hazards: string[];
   tacticalNotes: string;
   photoDataUrl?: string;
+  mapPins?: PreplanMapPin[];
+  mapShapes?: PreplanMapShape[];
+  mapMeasurements?: PreplanMeasurement[];
   offlineCachedAt?: string;
   lastReviewedAt: string;
   updatedAt: string;
