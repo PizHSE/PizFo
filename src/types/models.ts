@@ -192,9 +192,14 @@ export interface EquipmentAsset {
   assetTag: string; // e.g., CYL-101, PPE-04, HOSE-E1-175
   name: string;
   category: EquipmentCategory;
+  detectorSubtype?: string; // Finite selection when category === 'GAS_MONITOR'
   nfpaStandard: string; // e.g., NFPA 1852, NFPA 1851, NFPA 1962, NFPA 1932
   serialNumber: string;
-  assignedTo: string; // Apparatus designator or Member name
+  assignedType?: 'APPARATUS' | 'MEMBER' | 'STATION';
+  assignedMemberId?: string;
+  assignedApparatusId?: string;
+  assignedDate?: string; // YYYY-MM-DD date of assignment
+  assignedTo: string; // Display label (Apparatus designator or Member name)
   manufactureDate: string; // YYYY-MM-DD
   endOfLifeDate: string; // YYYY-MM-DD (e.g., 10 yr PPE, 15 yr SCBA bottle)
   lastTestDate: string; // YYYY-MM-DD

@@ -99,13 +99,25 @@ const NFPA_EQUIPMENT_PRESETS: Record<
     freqLabel: 'Annual Hydraulic / Battery PM',
   },
   GAS_MONITOR: {
-    label: '4-Gas / CO Monitor',
+    label: 'Portable Gas Detector',
     standard: 'OSHA / NFPA 1404',
     eolYears: 5,
     testMonths: 6,
-    freqLabel: 'Semi-Annual Sensor Calibration',
+    freqLabel: 'Semi-Annual Sensor Calibration & Bump Test',
   },
 };
+
+const PORTABLE_DETECTOR_SUBTYPES = [
+  'Single-Gas CO (Carbon Monoxide)',
+  'Single-Gas HCN (Hydrogen Cyanide)',
+  '4-Gas Standard (O2 / LEL / CO / H2S)',
+  '5-Gas HazMat (O2 / LEL / CO / H2S + PID / VOC)',
+  'PID Photoionization Detector (VOC)',
+  'Radiation / Radiological Pager (PRD)',
+  'Combustible Gas Indicator (CGI / Natural Gas)',
+  'Multi-Gas Toxic (NH3 / Cl2 / SO2)',
+  'Custom / Other Portable Detector',
+];
 
 const VEHICLE_SERVICE_LABELS: Record<VehicleServiceType, string> = {
   OIL_CHANGE: 'Oil & Filter Change',
@@ -179,6 +191,7 @@ export function MaintenancePage() {
 
   const [activeTab, setActiveTab] = useState<MaintTab>('WORK_ORDERS');
   const [statusFilter, setStatusFilter] = useState<'ALL' | WorkOrderStatus>('ALL');
+  const [assetMemberFilter, setAssetMemberFilter] = useState<string>('ALL');
   const [showWoForm, setShowWoForm] = useState(false);
   const [woDraft, setWoDraft] = useState<WorkOrder | null>(null);
   const [showAssetForm, setShowAssetForm] = useState(false);
@@ -202,7 +215,9 @@ export function MaintenancePage() {
       : stationWorkOrders.filter((wo) => wo.status === statusFilter);
 
   const visibleAssets = allAssets.filter(
-    (a) => activeStationId === 'ALL' || a.stationId === activeStationId
+    (a) =>
+      (activeStationId === 'ALL' || a.stationId === activeStationId) &&
+      (assetMemberFilter === 'ALL' || a.assignedMemberId === assetMemberFilter)
   );
   const visibleServiceLogs = allServiceLogs.filter(
     (l) => activeStationId === 'ALL' || l.stationId === activeStationId
@@ -329,8 +344,13 @@ export function MaintenancePage() {
       assetTag: '',
       name: '',
       category: 'SCBA_CYLINDER',
+      detectorSubtype: undefined,
       nfpaStandard: preset.standard,
       serialNumber: '',
+      assignedType: 'APPARATUS',
+      assignedApparatusId: visibleRigs[0]?.id ?? apparatus[0]?.id,
+      assignedMemberId: undefined,
+      assignedDate: today,
       assignedTo: visibleRigs[0]?.unitDesignator ?? 'Station 1',
       manufactureDate: today,
       endOfLifeDate: addMonthsIso(today, preset.eolYears * 12),
@@ -686,6 +706,44 @@ export function MaintenancePage() {
       {/* ==================== TAB 2: NFPA EQUIPMENT PM & LIFECYCLE ==================== */}
       {activeTab === 'NFPA_PM' && (
         <div className="space-y-5">
+          {/* View Gear Assigned to Individual Firefighter Filter */}
+          <div className="flex flex-col justify-between gap-3 rounded-xl border border-[#C6D4DE] bg-white px-4 py-3 sm:flex-row sm:items-center dark:border-[#263B4D] dark:bg-[#182633]">
+            <div className="text-xs">
+              <div className="font-extrabold uppercase tracking-wider text-[#334E61] dark:text-[#8FB5C9]">
+                View Equipment by Firefighter / Member
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Inspect all PPE, SCBA, and portable detectors assigned to a specific employee with assignment &amp; service dates.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <select
+                aria-label="Filter equipment by firefighter"
+                value={assetMemberFilter}
+                onChange={(e) => setAssetMemberFilter(e.target.value)}
+                className="rounded-[4px] border border-[#B5C7D3] bg-[#F4F6F8] px-3 py-1.5 text-xs font-bold text-[#0F172A] dark:border-[#334E61] dark:bg-[#121D27] dark:text-slate-100"
+              >
+                <option value="ALL">All Department Equipment ({allAssets.length})</option>
+                {members
+                  .filter((m) => m.isActive)
+                  .map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.rank} {m.firstName} {m.lastName} (#{m.badgeNumber})
+                    </option>
+                  ))}
+              </select>
+              {assetMemberFilter !== 'ALL' && (
+                <button
+                  type="button"
+                  onClick={() => setAssetMemberFilter('ALL')}
+                  className="rounded-[4px] border border-slate-300 px-2.5 py-1.5 text-xs font-bold text-slate-600 dark:border-[#334E61] dark:text-slate-300"
+                >
+                  Show All
+                </button>
+              )}
+            </div>
+          </div>
+
           {showAssetForm && assetDraft && (
             <form
               onSubmit={handleSaveAsset}
@@ -707,6 +765,8 @@ export function MaintenancePage() {
                       setAssetDraft({
                         ...assetDraft,
                         category: cat,
+                        detectorSubtype:
+                          cat === 'GAS_MONITOR' ? PORTABLE_DETECTOR_SUBTYPES[2] : undefined,
                         nfpaStandard: preset.standard,
                         testFrequencyLabel: preset.freqLabel,
                         endOfLifeDate: addMonthsIso(assetDraft.manufactureDate, preset.eolYears * 12),
@@ -722,6 +782,26 @@ export function MaintenancePage() {
                     ))}
                   </select>
                 </div>
+                {assetDraft.category === 'GAS_MONITOR' && (
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block text-[11px] font-bold uppercase text-amber-600 dark:text-amber-400">
+                      Portable Detector Type / Gas Configuration
+                    </label>
+                    <select
+                      value={assetDraft.detectorSubtype ?? PORTABLE_DETECTOR_SUBTYPES[2]}
+                      onChange={(e) =>
+                        setAssetDraft({ ...assetDraft, detectorSubtype: e.target.value })
+                      }
+                      className="w-full rounded-lg border border-amber-500/50 bg-amber-500/5 px-3 py-2 text-sm font-semibold dark:bg-[#121D27]"
+                    >
+                      {PORTABLE_DETECTOR_SUBTYPES.map((sub) => (
+                        <option key={sub} value={sub}>
+                          {sub}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
                 <div>
                   <label className="mb-1 block text-[11px] font-bold uppercase text-slate-500">Asset Tag / ID</label>
                   <input
@@ -798,16 +878,118 @@ export function MaintenancePage() {
                     ))}
                   </select>
                 </div>
-                <div className="sm:col-span-2">
-                  <label className="mb-1 block text-[11px] font-bold uppercase text-slate-500">Assigned Rig / Member</label>
-                  <input
-                    type="text"
-                    value={assetDraft.assignedTo}
-                    onChange={(e) => setAssetDraft({ ...assetDraft, assignedTo: e.target.value })}
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold uppercase text-slate-500">
+                    Assign To Type
+                  </label>
+                  <select
+                    value={assetDraft.assignedType ?? 'APPARATUS'}
+                    onChange={(e) => {
+                      const nextType = e.target.value as 'APPARATUS' | 'MEMBER' | 'STATION';
+                      if (nextType === 'MEMBER') {
+                        const first = members[0];
+                        setAssetDraft({
+                          ...assetDraft,
+                          assignedType: 'MEMBER',
+                          assignedMemberId: first?.id,
+                          assignedApparatusId: undefined,
+                          assignedTo: first
+                            ? `${first.rank} ${first.firstName} ${first.lastName}`
+                            : '',
+                        });
+                      } else if (nextType === 'APPARATUS') {
+                        const rig = apparatus[0];
+                        setAssetDraft({
+                          ...assetDraft,
+                          assignedType: 'APPARATUS',
+                          assignedApparatusId: rig?.id,
+                          assignedMemberId: undefined,
+                          assignedTo: rig?.unitDesignator ?? '',
+                        });
+                      } else {
+                        setAssetDraft({
+                          ...assetDraft,
+                          assignedType: 'STATION',
+                          assignedApparatusId: undefined,
+                          assignedMemberId: undefined,
+                          assignedTo: 'Station Reserve / Quartermaster',
+                        });
+                      }
+                    }}
                     className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm dark:border-[#334E61] dark:bg-[#121D27]"
+                  >
+                    <option value="APPARATUS">Apparatus / Vehicle</option>
+                    <option value="MEMBER">Firefighter / Employee</option>
+                    <option value="STATION">Station Reserve</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold uppercase text-slate-500">
+                    {assetDraft.assignedType === 'MEMBER'
+                      ? 'Select Firefighter'
+                      : assetDraft.assignedType === 'APPARATUS'
+                      ? 'Select Apparatus'
+                      : 'Location / Reserve'}
+                  </label>
+                  {assetDraft.assignedType === 'MEMBER' ? (
+                    <select
+                      value={assetDraft.assignedMemberId ?? ''}
+                      onChange={(e) => {
+                        const m = memberMap.get(e.target.value);
+                        setAssetDraft({
+                          ...assetDraft,
+                          assignedMemberId: e.target.value,
+                          assignedTo: m ? `${m.rank} ${m.firstName} ${m.lastName}` : '',
+                        });
+                      }}
+                      className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm dark:border-[#334E61] dark:bg-[#121D27]"
+                    >
+                      {members.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.rank} {m.firstName} {m.lastName} (#{m.badgeNumber})
+                        </option>
+                      ))}
+                    </select>
+                  ) : assetDraft.assignedType === 'APPARATUS' ? (
+                    <select
+                      value={assetDraft.assignedApparatusId ?? ''}
+                      onChange={(e) => {
+                        const r = rigMap.get(e.target.value);
+                        setAssetDraft({
+                          ...assetDraft,
+                          assignedApparatusId: e.target.value,
+                          assignedTo: r?.unitDesignator ?? '',
+                        });
+                      }}
+                      className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm dark:border-[#334E61] dark:bg-[#121D27]"
+                    >
+                      {apparatus.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.unitDesignator} ({r.type})
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      type="text"
+                      value={assetDraft.assignedTo}
+                      onChange={(e) => setAssetDraft({ ...assetDraft, assignedTo: e.target.value })}
+                      className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm dark:border-[#334E61] dark:bg-[#121D27]"
+                    />
+                  )}
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold uppercase text-slate-500">
+                    Date of Assignment
+                  </label>
+                  <input
+                    type="date"
+                    value={assetDraft.assignedDate ?? ''}
+                    onChange={(e) => setAssetDraft({ ...assetDraft, assignedDate: e.target.value })}
+                    className="font-mono-tabular w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm dark:border-[#334E61] dark:bg-[#121D27]"
                   />
                 </div>
-                <div className="sm:col-span-2">
+                <div>
                   <label className="mb-1 block text-[11px] font-bold uppercase text-slate-500">Notes</label>
                   <input
                     type="text"
@@ -858,6 +1040,11 @@ export function MaintenancePage() {
                       <span className="rounded bg-[#E7EFF4] px-2 py-0.5 text-[10px] font-bold uppercase text-[#182633] dark:bg-[#121D27] dark:text-[#8FB5C9]">
                         {asset.nfpaStandard}
                       </span>
+                      {asset.detectorSubtype && (
+                        <span className="rounded bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-800 dark:text-sky-300">
+                          {asset.detectorSubtype}
+                        </span>
+                      )}
                       <span
                         className={`rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase ${
                           check.level === 'OVERDUE'
@@ -875,7 +1062,16 @@ export function MaintenancePage() {
                       {asset.name}
                     </h4>
                     <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 dark:text-slate-300">
-                      <span>Assigned: <strong>{asset.assignedTo}</strong></span>
+                      <span>
+                        Assigned: <strong>{asset.assignedTo}</strong>
+                        {asset.assignedDate && (
+                          <span className="font-mono-tabular text-[11px] text-slate-500">
+                            {' '}(since {asset.assignedDate})
+                          </span>
+                        )}
+                      </span>
+                      <span>•</span>
+                      <span className="font-mono-tabular">Last Service: {asset.lastTestDate}</span>
                       <span>•</span>
                       <span className="font-mono-tabular">Mfg: {asset.manufactureDate}</span>
                       <span>•</span>

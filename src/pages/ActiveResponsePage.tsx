@@ -109,6 +109,7 @@ export function ActiveResponsePage() {
   const [selectedDispatchId, setSelectedDispatchId] = useState<string>('');
   const [cadModalOpen, setCadModalOpen] = useState(false);
   const [originMode, setOriginMode] = useState<'STATION' | 'GPS'>('STATION');
+  const [mapStyle, setMapStyle] = useState<'STREET' | 'SATELLITE'>('STREET');
   const [gpsCoords, setGpsCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [route, setRoute] = useState<ComputedRoute | null>(null);
   const [dropPinMode, setDropPinMode] = useState(false);
@@ -126,7 +127,7 @@ export function ActiveResponsePage() {
 
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
-  const tileLayerRef = useRef<L.TileLayer | null>(null);
+  const tileLayerRef = useRef<L.Layer | null>(null);
   const overlayGroupRef = useRef<L.LayerGroup | null>(null);
   const csvUploadRef = useRef<HTMLInputElement>(null);
 
@@ -222,7 +223,7 @@ export function ActiveResponsePage() {
     };
   }, []);
 
-  // Switch tile layer for Alpine Daylight vs Night-Shift Dark Mode
+  // Switch tile layer for Street (Daylight/Dark) vs Satellite Imagery (+ road labels)
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map) return;
@@ -231,18 +232,29 @@ export function ActiveResponsePage() {
       map.removeLayer(tileLayerRef.current);
     }
 
-    const tileUrl =
-      theme === 'dark'
-        ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-        : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-
-    const layer = L.tileLayer(tileUrl, {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap contributors',
-    }).addTo(map);
-
-    tileLayerRef.current = layer;
-  }, [theme]);
+    if (mapStyle === 'SATELLITE') {
+      const satGroup = L.layerGroup([
+        L.tileLayer(
+          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+          { maxZoom: 19, attribution: 'Tiles &copy; Esri World Imagery' }
+        ),
+        L.tileLayer(
+          'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',
+          { maxZoom: 19, opacity: 0.75 }
+        ),
+      ]).addTo(map);
+      tileLayerRef.current = satGroup;
+    } else {
+      const tileUrl =
+        theme === 'dark'
+          ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+          : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+      tileLayerRef.current = L.tileLayer(tileUrl, {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors',
+      }).addTo(map);
+    }
+  }, [theme, mapStyle]);
 
   // Handle Drop-Pin Click on Map
   useEffect(() => {
@@ -755,18 +767,36 @@ export function ActiveResponsePage() {
               ))}
             </div>
 
-            <button
-              type="button"
-              onClick={() => setDropPinMode((v) => !v)}
-              className={`inline-flex items-center gap-1 rounded-[4px] px-2.5 py-1 text-[11px] font-bold transition ${
-                dropPinMode
-                  ? 'bg-[#C81E1E] text-white animate-pulse'
-                  : 'border border-[#B5C7D3] bg-[#E7EFF4] text-[#182633] hover:bg-white dark:border-[#334E61] dark:bg-[#121D27] dark:text-[#8FB5C9]'
-              }`}
-            >
-              <MapPinPlus className="h-3.5 w-3.5" />
-              {dropPinMode ? 'Click Map to Drop Pin...' : 'Drop FDC / POI Pin'}
-            </button>
+            <div className="flex items-center gap-1.5">
+              <div className="inline-flex rounded-[4px] border border-[#B5C7D3] bg-[#F4F6F8] p-0.5 dark:border-[#334E61] dark:bg-[#121D27]">
+                {(['STREET', 'SATELLITE'] as const).map((style) => (
+                  <button
+                    key={style}
+                    type="button"
+                    onClick={() => setMapStyle(style)}
+                    className={`rounded-[3px] px-2 py-0.5 text-[10px] font-bold transition ${
+                      mapStyle === style
+                        ? 'bg-[#182633] text-white dark:bg-amber-500 dark:text-slate-950'
+                        : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
+                    }`}
+                  >
+                    {style === 'STREET' ? 'Street' : 'Satellite'}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setDropPinMode((v) => !v)}
+                className={`inline-flex items-center gap-1 rounded-[4px] px-2.5 py-1 text-[11px] font-bold transition ${
+                  dropPinMode
+                    ? 'bg-[#C81E1E] text-white animate-pulse'
+                    : 'border border-[#B5C7D3] bg-[#E7EFF4] text-[#182633] hover:bg-white dark:border-[#334E61] dark:bg-[#121D27] dark:text-[#8FB5C9]'
+                }`}
+              >
+                <MapPinPlus className="h-3.5 w-3.5" />
+                {dropPinMode ? 'Click Map to Drop Pin...' : 'Drop FDC / POI Pin'}
+              </button>
+            </div>
           </div>
 
           {/* Drop Pin Mini Form */}

@@ -97,6 +97,7 @@ export function PreplanMapEditor({ preplan, hydrants, onClose }: PreplanMapEdito
   const { theme } = useAppContext();
 
   const [tool, setTool] = useState<MapTool>('INSPECT');
+  const [mapStyle, setMapStyle] = useState<'SATELLITE' | 'STREET'>('SATELLITE');
   const [pinType, setPinType] = useState<PreplanPinType>('FDC');
   const [pinLabel, setPinLabel] = useState('');
   const [shapeColor, setShapeColor] = useState('#DC2626');
@@ -107,7 +108,7 @@ export function PreplanMapEditor({ preplan, hydrants, onClose }: PreplanMapEdito
 
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
-  const tileRef = useRef<L.TileLayer | null>(null);
+  const tileRef = useRef<L.Layer | null>(null);
   const layerGroupRef = useRef<L.LayerGroup | null>(null);
   const draftLayerRef = useRef<L.LayerGroup | null>(null);
 
@@ -145,22 +146,35 @@ export function PreplanMapEditor({ preplan, hydrants, onClose }: PreplanMapEdito
     setDraftPoints([]);
   }, [preplan.id, centerLat, centerLng]);
 
-  // Tile layer synced with Daylight / Night-Shift theme
+  // Tile layer synced with Street vs Satellite Imagery
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
     if (tileRef.current) map.removeLayer(tileRef.current);
 
-    const url =
-      theme === 'dark'
-        ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-        : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+    if (mapStyle === 'SATELLITE') {
+      tileRef.current = L.layerGroup([
+        L.tileLayer(
+          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+          { maxZoom: 20, attribution: 'Tiles &copy; Esri World Imagery' }
+        ),
+        L.tileLayer(
+          'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',
+          { maxZoom: 20, opacity: 0.75 }
+        ),
+      ]).addTo(map);
+    } else {
+      const url =
+        theme === 'dark'
+          ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+          : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
 
-    tileRef.current = L.tileLayer(url, {
-      maxZoom: 20,
-      attribution: '&copy; OpenStreetMap contributors',
-    }).addTo(map);
-  }, [theme]);
+      tileRef.current = L.tileLayer(url, {
+        maxZoom: 20,
+        attribution: '&copy; OpenStreetMap contributors',
+      }).addTo(map);
+    }
+  }, [theme, mapStyle]);
 
   // Click handler for placing pins, drawing shapes, or measuring distances
   useEffect(() => {
@@ -381,15 +395,33 @@ export function PreplanMapEditor({ preplan, hydrants, onClose }: PreplanMapEdito
             {preplan.occupancyName} — {preplan.address}
           </h3>
         </div>
-        {onClose && (
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-bold text-slate-600 hover:bg-slate-100 dark:border-[#334E61] dark:text-slate-300 dark:hover:bg-[#121D27]"
-          >
-            Close Map
-          </button>
-        )}
+        <div className="flex items-center gap-2">
+          <div className="inline-flex rounded-[4px] border border-[#B5C7D3] bg-[#F4F6F8] p-0.5 dark:border-[#334E61] dark:bg-[#121D27]">
+            {(['SATELLITE', 'STREET'] as const).map((style) => (
+              <button
+                key={style}
+                type="button"
+                onClick={() => setMapStyle(style)}
+                className={`rounded-[3px] px-2.5 py-1 text-[11px] font-bold transition ${
+                  mapStyle === style
+                    ? 'bg-[#182633] text-white dark:bg-amber-500 dark:text-slate-950'
+                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
+                }`}
+              >
+                {style === 'SATELLITE' ? 'Satellite' : 'Street'}
+              </button>
+            ))}
+          </div>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-bold text-slate-600 hover:bg-slate-100 dark:border-[#334E61] dark:text-slate-300 dark:hover:bg-[#121D27]"
+            >
+              Close Map
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Mode Toolbar */}
