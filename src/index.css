@@ -113,3 +113,24 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #8FA9BC;
 }
+
+/* Clean Printable Compliance PDF Styling */
+@media print {
+  aside,
+  header,
+  nav,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+  body,
+  .pizfo-topo-canvas {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #0f172a !important;
+  }
+  main {
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+}

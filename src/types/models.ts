@@ -343,7 +343,8 @@ export type NotificationEventType =
   | 'SWAP_DENIED'
   | 'SENIORITY_DRAFT_TURN'
   | 'CAD_DISPATCH_ALERT'
-  | 'COMPLIANCE_EXPIRATION_ALERT';
+  | 'COMPLIANCE_EXPIRATION_ALERT'
+  | 'TRAINING_OVERDUE_ALERT';
 
 export interface NotificationLog {
   id: string;
@@ -387,6 +388,7 @@ export interface NerisIncident {
   controlledAt: string;
   clearedAt: string;
   respondingUnitIds: string[];
+  respondingMemberIds?: string[];
   commandOfficer: string;
   actionsTaken: string[];
   narrative: string;
@@ -535,6 +537,81 @@ export interface ActiveDispatch {
   updatedAt: string;
 }
 
+// ---------- Module 7: Mini-LMS & CE Training Compliance ----------
+
+export type TrainingFormat = 'PPTX' | 'SCORM' | 'PDF' | 'OUTSIDE_CERT';
+
+export type TrainingCategory =
+  | 'ISO_FIRE'
+  | 'DRIVER_PUMP'
+  | 'OFFICER'
+  | 'HAZMAT'
+  | 'RESCUE'
+  | 'TCFP_CE';
+
+export interface TrainingCourse {
+  id: string;
+  title: string;
+  category: TrainingCategory;
+  format: TrainingFormat;
+  ceHours: number;
+  requiredAnnual: boolean;
+  fileName?: string;
+  fileDataUrl?: string;
+  description: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TrainingAssignment {
+  id: string;
+  courseId: string;
+  memberId: string;
+  stationId: string;
+  assignedDate: string;
+  dueDate: string;
+  status: 'ASSIGNED' | 'COMPLETED';
+  completedDate?: string;
+  certificateFileName?: string;
+  certificateDataUrl?: string;
+  notes?: string;
+  updatedAt: string;
+}
+
+// ---------- Module 8: Shift Pass-On & Station Duty Log ----------
+
+export interface ShiftLogEntry {
+  id: string;
+  stationId: string;
+  date: string;
+  shiftLabel: string;
+  loggedBy: string;
+  dutiesCompleted: string[];
+  generalNotes: string;
+  callsSummary: string;
+  incidentIds: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ---------- Module 2C: NFPA 1962 Hose Testing Worksheet ----------
+
+export interface HoseTestRecord {
+  id: string;
+  stationId: string;
+  apparatusId: string;
+  hoseId: string;
+  diameterInches: '1.0' | '1.75' | '2.5' | '3.0' | '4.0' | '5.0';
+  lengthFt: number;
+  couplingType: string;
+  testDate: string;
+  testPsi: number;
+  result: 'PASS' | 'FAIL';
+  failureReason?: string;
+  testedBy: string;
+  updatedAt: string;
+}
+
 // ---------- Sync & Backup ----------
 
 export type SyncTableName =
@@ -554,7 +631,11 @@ export type SyncTableName =
   | 'tacticalMarkers'
   | 'activeDispatches'
   | 'equipmentAssets'
-  | 'vehicleServiceLogs';
+  | 'vehicleServiceLogs'
+  | 'trainingCourses'
+  | 'trainingAssignments'
+  | 'shiftLogs'
+  | 'hoseTestLogs';
 
 export type SyncOperation = 'UPSERT' | 'DELETE';
 
@@ -599,6 +680,10 @@ export interface BackupPayload {
     activeDispatches?: ActiveDispatch[];
     equipmentAssets?: EquipmentAsset[];
     vehicleServiceLogs?: VehicleServiceLog[];
+    trainingCourses?: TrainingCourse[];
+    trainingAssignments?: TrainingAssignment[];
+    shiftLogs?: ShiftLogEntry[];
+    hoseTestLogs?: HoseTestRecord[];
   };
 }
 

@@ -119,6 +119,7 @@ export function NerisIncidentsPage() {
   const settings = useLiveQuery(() => db.departmentSettings.get('default'), []);
   const stations = useLiveQuery(() => db.stations.orderBy('stationNumber').toArray(), []) ?? [];
   const apparatus = useLiveQuery(() => db.apparatus.toArray(), []) ?? [];
+  const members = useLiveQuery(() => db.members.orderBy('seniorityRank').toArray(), []) ?? [];
   const allIncidents =
     useLiveQuery(() => db.incidents.orderBy('alarmAt').reverse().toArray(), []) ?? [];
 
@@ -129,6 +130,7 @@ export function NerisIncidentsPage() {
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
 
   const rigMap = new Map(apparatus.map((a) => [a.id, a]));
+  const memberMap = new Map(members.map((m) => [m.id, m]));
   const typeMap = new Map(NERIS_INCIDENT_TYPES.map((t) => [t.code, t]));
 
   const visibleIncidents = allIncidents.filter(
@@ -155,6 +157,7 @@ export function NerisIncidentsPage() {
       controlledAt: '',
       clearedAt: '',
       respondingUnitIds: [],
+      respondingMemberIds: activeMember ? [activeMember.id] : [],
       commandOfficer: activeMember
         ? `${activeMember.rank} ${activeMember.firstName} ${activeMember.lastName}`
         : '',
@@ -185,6 +188,7 @@ export function NerisIncidentsPage() {
       controlledAt: '',
       clearedAt: '',
       respondingUnitIds: parsed.respondingUnitIds,
+      respondingMemberIds: activeMember ? [activeMember.id] : [],
       commandOfficer: activeMember
         ? `${activeMember.rank} ${activeMember.firstName} ${activeMember.lastName}`
         : '',
@@ -670,6 +674,42 @@ export function NerisIncidentsPage() {
             </div>
           </div>
 
+          {/* Responding Firefighters (Feeds Stipend & Call-Response Reports) */}
+          <div>
+            <label className="mb-1.5 block text-[11px] font-bold uppercase text-slate-500">
+              Responding Firefighters ({(draft.respondingMemberIds ?? []).length} selected — feeds Stipend Report)
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {members
+                .filter((m) => m.isActive)
+                .map((m) => {
+                  const list = draft.respondingMemberIds ?? [];
+                  const selected = list.includes(m.id);
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() =>
+                        setDraft({
+                          ...draft,
+                          respondingMemberIds: selected
+                            ? list.filter((id) => id !== m.id)
+                            : [...list, m.id],
+                        })
+                      }
+                      className={`rounded-lg border px-2.5 py-1 text-xs font-bold transition ${
+                        selected
+                          ? 'border-emerald-500 bg-emerald-500/20 text-emerald-800 dark:text-emerald-300'
+                          : 'border-slate-300 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-400'
+                      }`}
+                    >
+                      #{m.badgeNumber} {m.lastName}
+                    </button>
+                  );
+                })}
+            </div>
+          </div>
+
           <div>
             <label className="mb-1 block text-[11px] font-bold uppercase text-slate-500">
               Operational Narrative (Non-PHI)
@@ -780,6 +820,14 @@ export function NerisIncidentsPage() {
                     {rigMap.get(uid)?.unitDesignator ?? uid}
                   </span>
                 ))}
+                {(inc.respondingMemberIds ?? []).length > 0 && (
+                  <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-800 dark:text-emerald-300">
+                    Crew ({inc.respondingMemberIds!.length}):{' '}
+                    {inc.respondingMemberIds!
+                      .map((mid) => memberMap.get(mid)?.lastName ?? mid)
+                      .join(', ')}
+                  </span>
+                )}
                 {turnout && (
                   <span className="font-mono-tabular inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                     <Clock className="h-3 w-3 text-sky-500" />

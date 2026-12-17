@@ -6,11 +6,13 @@ import type {
   CompartmentConfig,
   DepartmentSettings,
   EquipmentAsset,
+  HoseTestRecord,
   Hydrant,
   Member,
   NerisIncident,
   NotificationLog,
   ShiftAssignment,
+  ShiftLogEntry,
   ShiftSwap,
   Station,
   SyncOperation,
@@ -18,6 +20,8 @@ import type {
   SyncTableName,
   TacticalMarker,
   TacticalPreplan,
+  TrainingAssignment,
+  TrainingCourse,
   TruckCheckSubmission,
   VehicleServiceLog,
   WorkOrder,
@@ -43,6 +47,10 @@ export class PizfoDatabase extends Dexie {
   activeDispatches!: EntityTable<ActiveDispatch, 'id'>;
   equipmentAssets!: EntityTable<EquipmentAsset, 'id'>;
   vehicleServiceLogs!: EntityTable<VehicleServiceLog, 'id'>;
+  trainingCourses!: EntityTable<TrainingCourse, 'id'>;
+  trainingAssignments!: EntityTable<TrainingAssignment, 'id'>;
+  shiftLogs!: EntityTable<ShiftLogEntry, 'id'>;
+  hoseTestLogs!: EntityTable<HoseTestRecord, 'id'>;
 
   constructor() {
     super('pizfo_db_v1');
@@ -144,6 +152,32 @@ export class PizfoDatabase extends Dexie {
       activeDispatches: 'id, incidentNumber, stationId, status, createdAt, updatedAt',
       equipmentAssets: 'id, stationId, category, nextTestDueDate, endOfLifeDate, complianceOfficerId, updatedAt',
       vehicleServiceLogs: 'id, apparatusId, stationId, serviceType, serviceDate, updatedAt',
+    });
+
+    this.version(7).stores({
+      departmentSettings: 'id, updatedAt',
+      stations: 'id, stationNumber, isActive, updatedAt',
+      apparatus: 'id, stationId, unitDesignator, status, isFrontLine, updatedAt',
+      members: 'id, badgeNumber, stationId, role, seniorityRank, pin, onDuty, isActive, updatedAt',
+      syncOutbox: '++id, tableName, recordId, createdAt',
+      truckCheckSubmissions: 'id, apparatusId, stationId, submittedAt, checkType, updatedAt',
+      workOrders: 'id, apparatusId, stationId, status, priority, createdAt, updatedAt',
+      shiftAssignments: 'id, stationId, date, memberId, status, updatedAt',
+      shiftSwaps: 'id, shiftAssignmentId, stationId, date, status, proposingMemberId, createdAt, updatedAt',
+      attendanceExceptions: 'id, shiftAssignmentId, memberId, stationId, date, exceptionType, createdAt, updatedAt',
+      notificationLogs: 'id, eventType, createdAt',
+      compartmentConfigs: 'id, apparatusId, zone, updatedAt',
+      incidents: 'id, incidentNumber, stationId, nerisTypeCode, status, alarmAt, updatedAt',
+      preplans: 'id, stationId, occupancyName, occupancyType, updatedAt',
+      hydrants: 'id, stationId, hydrantNumber, nfpa291Color, status, updatedAt',
+      tacticalMarkers: 'id, stationId, markerType, updatedAt',
+      activeDispatches: 'id, incidentNumber, stationId, status, createdAt, updatedAt',
+      equipmentAssets: 'id, stationId, category, nextTestDueDate, endOfLifeDate, complianceOfficerId, updatedAt',
+      vehicleServiceLogs: 'id, apparatusId, stationId, serviceType, serviceDate, updatedAt',
+      trainingCourses: 'id, category, format, updatedAt',
+      trainingAssignments: 'id, courseId, memberId, stationId, dueDate, status, updatedAt',
+      shiftLogs: 'id, stationId, date, createdAt, updatedAt',
+      hoseTestLogs: 'id, stationId, apparatusId, hoseId, testDate, result, updatedAt',
     });
   }
 }
@@ -576,5 +610,82 @@ export async function deleteVehicleServiceLog(logId: string): Promise<void> {
   await db.transaction('rw', db.vehicleServiceLogs, db.syncOutbox, async () => {
     await db.vehicleServiceLogs.delete(logId);
     await enqueueOutbox('vehicleServiceLogs', logId, 'DELETE', null);
+  });
+}
+
+// ---------- Module 7: Mini-LMS Training ----------
+
+export async function saveTrainingCourse(course: TrainingCourse): Promise<void> {
+  const record: TrainingCourse = { ...course, updatedAt: new Date().toISOString() };
+  await db.transaction('rw', db.trainingCourses, db.syncOutbox, async () => {
+    await db.trainingCourses.put(record);
+    await enqueueOutbox('trainingCourses', record.id, 'UPSERT', record as unknown as Record<string, unknown>);
+  });
+}
+
+export async function deleteTrainingCourse(courseId: string): Promise<void> {
+  await db.transaction('rw', db.trainingCourses, db.syncOutbox, async () => {
+    await db.trainingCourses.delete(courseId);
+    await enqueueOutbox('trainingCourses', courseId, 'DELETE', null);
+  });
+}
+
+export async function saveTrainingAssignment(assignment: TrainingAssignment): Promise<void> {
+  const record: TrainingAssignment = { ...assignment, updatedAt: new Date().toISOString() };
+  await db.transaction('rw', db.trainingAssignments, db.syncOutbox, async () => {
+    await db.trainingAssignments.put(record);
+    await enqueueOutbox('trainingAssignments', record.id, 'UPSERT', record as unknown as Record<string, unknown>);
+  });
+}
+
+export async function bulkSaveTrainingAssignments(assignments: TrainingAssignment[]): Promise<void> {
+  const now = new Date().toISOString();
+  const stamped = assignments.map((a) => ({ ...a, updatedAt: now }));
+  await db.transaction('rw', db.trainingAssignments, db.syncOutbox, async () => {
+    await db.trainingAssignments.bulkPut(stamped);
+    for (const a of stamped) {
+      await enqueueOutbox('trainingAssignments', a.id, 'UPSERT', a as unknown as Record<string, unknown>);
+    }
+  });
+}
+
+export async function deleteTrainingAssignment(assignmentId: string): Promise<void> {
+  await db.transaction('rw', db.trainingAssignments, db.syncOutbox, async () => {
+    await db.trainingAssignments.delete(assignmentId);
+    await enqueueOutbox('trainingAssignments', assignmentId, 'DELETE', null);
+  });
+}
+
+// ---------- Module 8: Shift Pass-On & Station Duty Log ----------
+
+export async function saveShiftLog(entry: ShiftLogEntry): Promise<void> {
+  const record: ShiftLogEntry = { ...entry, updatedAt: new Date().toISOString() };
+  await db.transaction('rw', db.shiftLogs, db.syncOutbox, async () => {
+    await db.shiftLogs.put(record);
+    await enqueueOutbox('shiftLogs', record.id, 'UPSERT', record as unknown as Record<string, unknown>);
+  });
+}
+
+export async function deleteShiftLog(logId: string): Promise<void> {
+  await db.transaction('rw', db.shiftLogs, db.syncOutbox, async () => {
+    await db.shiftLogs.delete(logId);
+    await enqueueOutbox('shiftLogs', logId, 'DELETE', null);
+  });
+}
+
+// ---------- Module 2C: NFPA 1962 Hose Testing Worksheet ----------
+
+export async function saveHoseTestRecord(record: HoseTestRecord): Promise<void> {
+  const stamped: HoseTestRecord = { ...record, updatedAt: new Date().toISOString() };
+  await db.transaction('rw', db.hoseTestLogs, db.syncOutbox, async () => {
+    await db.hoseTestLogs.put(stamped);
+    await enqueueOutbox('hoseTestLogs', stamped.id, 'UPSERT', stamped as unknown as Record<string, unknown>);
+  });
+}
+
+export async function deleteHoseTestRecord(recordId: string): Promise<void> {
+  await db.transaction('rw', db.hoseTestLogs, db.syncOutbox, async () => {
+    await db.hoseTestLogs.delete(recordId);
+    await enqueueOutbox('hoseTestLogs', recordId, 'DELETE', null);
   });
 }

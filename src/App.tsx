@@ -9,6 +9,9 @@ import { SchedulingPage } from './pages/SchedulingPage';
 import { NerisIncidentsPage } from './pages/NerisIncidentsPage';
 import { TacticalPreplansPage } from './pages/TacticalPreplansPage';
 import { ActiveResponsePage } from './pages/ActiveResponsePage';
+import { TrainingLmsPage } from './pages/TrainingLmsPage';
+import { ShiftLogPage } from './pages/ShiftLogPage';
+import { ReportsPage } from './pages/ReportsPage';
 
 function AppRoutes() {
   const { ready } = useAppContext();
@@ -37,6 +40,9 @@ function AppRoutes() {
         <Route path="/modules/scheduling" element={<SchedulingPage />} />
         <Route path="/modules/neris-incidents" element={<NerisIncidentsPage />} />
         <Route path="/modules/tactical-preplans" element={<TacticalPreplansPage />} />
+        <Route path="/modules/training" element={<TrainingLmsPage />} />
+        <Route path="/modules/shift-log" element={<ShiftLogPage />} />
+        <Route path="/modules/reports" element={<ReportsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

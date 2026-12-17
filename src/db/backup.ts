@@ -1,7 +1,7 @@
 import { db } from './database';
 import type { BackupPayload } from '../types/models';
 
-export const BACKUP_SCHEMA_VERSION = 6;
+export const BACKUP_SCHEMA_VERSION = 7;
 
 export async function exportDatabaseBackup(): Promise<BackupPayload> {
   const [
@@ -22,6 +22,10 @@ export async function exportDatabaseBackup(): Promise<BackupPayload> {
     activeDispatches,
     equipmentAssets,
     vehicleServiceLogs,
+    trainingCourses,
+    trainingAssignments,
+    shiftLogs,
+    hoseTestLogs,
   ] = await Promise.all([
     db.departmentSettings.toArray(),
     db.stations.toArray(),
@@ -40,6 +44,10 @@ export async function exportDatabaseBackup(): Promise<BackupPayload> {
     db.activeDispatches.toArray(),
     db.equipmentAssets.toArray(),
     db.vehicleServiceLogs.toArray(),
+    db.trainingCourses.toArray(),
+    db.trainingAssignments.toArray(),
+    db.shiftLogs.toArray(),
+    db.hoseTestLogs.toArray(),
   ]);
 
   return {
@@ -65,6 +73,10 @@ export async function exportDatabaseBackup(): Promise<BackupPayload> {
       activeDispatches,
       equipmentAssets,
       vehicleServiceLogs,
+      trainingCourses,
+      trainingAssignments,
+      shiftLogs,
+      hoseTestLogs,
     },
   };
 }
@@ -125,6 +137,10 @@ export async function importDatabaseBackup(jsonText: string): Promise<{
     activeDispatches = [],
     equipmentAssets = [],
     vehicleServiceLogs = [],
+    trainingCourses = [],
+    trainingAssignments = [],
+    shiftLogs = [],
+    hoseTestLogs = [],
   } = candidate.data;
 
   await db.transaction(
@@ -147,6 +163,10 @@ export async function importDatabaseBackup(jsonText: string): Promise<{
       db.activeDispatches,
       db.equipmentAssets,
       db.vehicleServiceLogs,
+      db.trainingCourses,
+      db.trainingAssignments,
+      db.shiftLogs,
+      db.hoseTestLogs,
       db.syncOutbox,
     ],
     async () => {
@@ -167,6 +187,10 @@ export async function importDatabaseBackup(jsonText: string): Promise<{
       await db.activeDispatches.clear();
       await db.equipmentAssets.clear();
       await db.vehicleServiceLogs.clear();
+      await db.trainingCourses.clear();
+      await db.trainingAssignments.clear();
+      await db.shiftLogs.clear();
+      await db.hoseTestLogs.clear();
       await db.syncOutbox.clear();
 
       if (departmentSettings.length > 0) await db.departmentSettings.bulkPut(departmentSettings);
@@ -186,6 +210,10 @@ export async function importDatabaseBackup(jsonText: string): Promise<{
       if (activeDispatches.length > 0) await db.activeDispatches.bulkPut(activeDispatches);
       if (equipmentAssets.length > 0) await db.equipmentAssets.bulkPut(equipmentAssets);
       if (vehicleServiceLogs.length > 0) await db.vehicleServiceLogs.bulkPut(vehicleServiceLogs);
+      if (trainingCourses.length > 0) await db.trainingCourses.bulkPut(trainingCourses);
+      if (trainingAssignments.length > 0) await db.trainingAssignments.bulkPut(trainingAssignments);
+      if (shiftLogs.length > 0) await db.shiftLogs.bulkPut(shiftLogs);
+      if (hoseTestLogs.length > 0) await db.hoseTestLogs.bulkPut(hoseTestLogs);
     }
   );
 

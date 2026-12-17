@@ -62,6 +62,8 @@ export function DashboardPage() {
   const incidents = useLiveQuery(() => db.incidents.toArray(), []) ?? [];
   const preplans = useLiveQuery(() => db.preplans.toArray(), []) ?? [];
   const activeDispatches = useLiveQuery(() => db.activeDispatches.toArray(), []) ?? [];
+  const trainingAssignments = useLiveQuery(() => db.trainingAssignments.toArray(), []) ?? [];
+  const shiftLogs = useLiveQuery(() => db.shiftLogs.toArray(), []) ?? [];
 
   const liveCadAlert = activeDispatches.find(
     (d) =>
@@ -505,7 +507,7 @@ export function DashboardPage() {
             </p>
           </div>
         </div>
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {PLUGIN_MODULE_SLOTS.map((mod) => {
             const Icon = mod.icon;
             const badgeText =
@@ -519,7 +521,13 @@ export function DashboardPage() {
                 ? `${shifts.filter((s) => (!s.memberId || s.status === 'OPEN_BID') && (activeStationId === 'ALL' || s.stationId === activeStationId)).length} Open Bids`
                 : mod.id === 'neris-incidents'
                 ? `${incidents.filter((i) => activeStationId === 'ALL' || i.stationId === activeStationId).length} Logged`
-                : `${preplans.filter((p) => activeStationId === 'ALL' || p.stationId === activeStationId).length} Hazards`;
+                : mod.id === 'tactical-preplans'
+                ? `${preplans.filter((p) => activeStationId === 'ALL' || p.stationId === activeStationId).length} Hazards`
+                : mod.id === 'training'
+                ? `${trainingAssignments.filter((t) => t.status !== 'COMPLETED' && (activeStationId === 'ALL' || t.stationId === activeStationId)).length} Due`
+                : mod.id === 'shift-log'
+                ? `${shiftLogs.filter((l) => activeStationId === 'ALL' || l.stationId === activeStationId).length} Entries`
+                : 'XLSX / PDF';
 
             return (
               <Link

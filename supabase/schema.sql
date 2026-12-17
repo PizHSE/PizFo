@@ -200,6 +200,30 @@ create table if not exists public.vehicle_service_logs (
   updated_at timestamptz not null default now()
 );
 
+create table if not exists public.training_courses (
+  id text primary key,
+  payload jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.training_assignments (
+  id text primary key,
+  payload jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.shift_logs (
+  id text primary key,
+  payload jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.hose_test_logs (
+  id text primary key,
+  payload jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
 -- Indexes
 create index if not exists idx_apparatus_station_id on public.apparatus(station_id);
 create index if not exists idx_members_station_id on public.members(station_id);

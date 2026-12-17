@@ -7,15 +7,19 @@ import {
   type AttendanceException,
   type DepartmentSettings,
   type EquipmentAsset,
+  type HoseTestRecord,
   type Hydrant,
   type Member,
   type NerisIncident,
   type NotificationLog,
   type ShiftAssignment,
+  type ShiftLogEntry,
   type ShiftSwap,
   type Station,
   type TacticalMarker,
   type TacticalPreplan,
+  type TrainingAssignment,
+  type TrainingCourse,
   type TruckCheckSubmission,
   type VehicleServiceLog,
   type WorkOrder,
@@ -50,6 +54,10 @@ export function buildDemoSeedData(): {
   activeDispatches: ActiveDispatch[];
   equipmentAssets: EquipmentAsset[];
   vehicleServiceLogs: VehicleServiceLog[];
+  trainingCourses: TrainingCourse[];
+  trainingAssignments: TrainingAssignment[];
+  shiftLogs: ShiftLogEntry[];
+  hoseTestLogs: HoseTestRecord[];
 } {
   const ts = nowIso();
   const today = offsetDateIso(0);
@@ -666,6 +674,7 @@ export function buildDemoSeedData(): {
       controlledAt: '2026-12-14T18:38',
       clearedAt: '2026-12-14T19:42',
       respondingUnitIds: ['app-e1', 'app-l1'],
+      respondingMemberIds: ['mem-02', 'mem-04', 'mem-06', 'mem-07'],
       commandOfficer: 'Captain Elena Kowalski',
       actionsTaken: ['11 - Extinguishment', '51 - Ventilate', '86 - Investigate'],
       narrative:
@@ -689,6 +698,7 @@ export function buildDemoSeedData(): {
       controlledAt: '2026-12-15T08:05',
       clearedAt: '2026-12-15T08:30',
       respondingUnitIds: ['app-r2', 'app-b2'],
+      respondingMemberIds: ['mem-03', 'mem-05', 'mem-08', 'mem-09'],
       commandOfficer: 'Lieutenant Derrick Holloway',
       actionsTaken: ['22 - Extrication', '44 - HazMat Fluid Control', '81 - Traffic Control'],
       narrative:
@@ -1152,6 +1162,176 @@ export function buildDemoSeedData(): {
     },
   ];
 
+  const trainingCourses: TrainingCourse[] = [
+    {
+      id: 'crs-01',
+      title: 'NFPA 1852 SCBA Care, Donning & Emergency Procedures',
+      category: 'TCFP_CE',
+      format: 'PPTX',
+      ceHours: 2,
+      requiredAnnual: true,
+      fileName: 'NFPA-1852-SCBA-Annual-Refresher.pptx',
+      description: 'Annual TCFP/ISO mandatory SCBA refresher slide deck covering PAK checks, PASS alarms, and RIT air transfer.',
+      createdAt: ts,
+      updatedAt: ts,
+    },
+    {
+      id: 'crs-02',
+      title: 'Pump Hydraulics & Relay Supply Operations (SCORM 1.2)',
+      category: 'DRIVER_PUMP',
+      format: 'SCORM',
+      ceHours: 4,
+      requiredAnnual: true,
+      fileName: 'Pump-Hydraulics-Relay-SCORM12.zip',
+      description: 'Interactive SCORM module covering friction loss, NFPA 291 hydrant supply, and drafting.',
+      createdAt: ts,
+      updatedAt: ts,
+    },
+    {
+      id: 'crs-03',
+      title: 'Outside Training: TEEX / State Live Fire or HazMat Refresher',
+      category: 'HAZMAT',
+      format: 'OUTSIDE_CERT',
+      ceHours: 8,
+      requiredAnnual: false,
+      description: 'Upload completion certificate from TEEX, county academy, or accredited outside CE provider.',
+      createdAt: ts,
+      updatedAt: ts,
+    },
+  ];
+
+  const trainingAssignments: TrainingAssignment[] = [
+    {
+      id: 'ta-01',
+      courseId: 'crs-01',
+      memberId: 'mem-02',
+      stationId: 'stn-1',
+      assignedDate: offsetDateIso(-45),
+      dueDate: offsetDateIso(-5),
+      status: 'COMPLETED',
+      completedDate: offsetDateIso(-10),
+      notes: 'Completed in station classroom.',
+      updatedAt: ts,
+    },
+    {
+      id: 'ta-02',
+      courseId: 'crs-01',
+      memberId: 'mem-04',
+      stationId: 'stn-1',
+      assignedDate: offsetDateIso(-40),
+      dueDate: offsetDateIso(-7),
+      status: 'ASSIGNED',
+      notes: 'Overdue annual SCBA refresher.',
+      updatedAt: ts,
+    },
+    {
+      id: 'ta-03',
+      courseId: 'crs-02',
+      memberId: 'mem-05',
+      stationId: 'stn-2',
+      assignedDate: offsetDateIso(-20),
+      dueDate: offsetDateIso(15),
+      status: 'ASSIGNED',
+      notes: 'Driver/Pump operator annual CE requirement.',
+      updatedAt: ts,
+    },
+    {
+      id: 'ta-04',
+      courseId: 'crs-03',
+      memberId: 'mem-03',
+      stationId: 'stn-2',
+      assignedDate: offsetDateIso(-60),
+      dueDate: offsetDateIso(30),
+      status: 'COMPLETED',
+      completedDate: offsetDateIso(-18),
+      certificateFileName: 'Lt-Holloway-TEEX-HazMat-8hr.pdf',
+      notes: 'Verified outside completion certificate uploaded.',
+      updatedAt: ts,
+    },
+  ];
+
+  const shiftLogs: ShiftLogEntry[] = [
+    {
+      id: 'slog-01',
+      stationId: 'stn-1',
+      date: today,
+      shiftLabel: 'Day Shift (0700–1900)',
+      loggedBy: 'Captain Elena Kowalski',
+      dutiesCompleted: [
+        'Apparatus Bay Washed & Swept',
+        'Vehicles Washed & Wiped Down',
+        'Fuel, DEF & Water Tanks Verified',
+        'Living Quarters & Kitchen Cleaned',
+      ],
+      generalNotes:
+        'Engine 1 daily check passed with zero deficiencies. Ladder 1 R3 compartment latch ticket logged for shop. Oncoming night shift: please rotate spare SCBA bottles on cascade rack.',
+      callsSummary: '1 Structure Fire (#2026-00418 — 724 Oakridge Dr, E-1 & L-1).',
+      incidentIds: ['inc-01'],
+      createdAt: ts,
+      updatedAt: ts,
+    },
+  ];
+
+  const hoseTestLogs: HoseTestRecord[] = [
+    {
+      id: 'ht-01',
+      stationId: 'stn-1',
+      apparatusId: 'app-e1',
+      hoseId: 'H-175-01',
+      diameterInches: '1.75',
+      lengthFt: 50,
+      couplingType: '1.5" NST',
+      testDate: '2026-05-15',
+      testPsi: 300,
+      result: 'PASS',
+      testedBy: 'Engineer Hannah Lindqvist',
+      updatedAt: ts,
+    },
+    {
+      id: 'ht-02',
+      stationId: 'stn-1',
+      apparatusId: 'app-e1',
+      hoseId: 'H-175-02',
+      diameterInches: '1.75',
+      lengthFt: 50,
+      couplingType: '1.5" NST',
+      testDate: '2026-05-15',
+      testPsi: 300,
+      result: 'PASS',
+      testedBy: 'Engineer Hannah Lindqvist',
+      updatedAt: ts,
+    },
+    {
+      id: 'ht-03',
+      stationId: 'stn-1',
+      apparatusId: 'app-e1',
+      hoseId: 'H-500-01',
+      diameterInches: '5.0',
+      lengthFt: 100,
+      couplingType: '5" Storz',
+      testDate: '2026-05-15',
+      testPsi: 200,
+      result: 'PASS',
+      testedBy: 'Captain Elena Kowalski',
+      updatedAt: ts,
+    },
+    {
+      id: 'ht-04',
+      stationId: 'stn-2',
+      apparatusId: 'app-b2',
+      hoseId: 'H-175-09',
+      diameterInches: '1.75',
+      lengthFt: 50,
+      couplingType: '1.5" NST',
+      testDate: '2026-05-18',
+      testPsi: 300,
+      result: 'FAIL',
+      failureReason: 'Pinhole jacket leak 8ft from male coupling — tagged OOS',
+      testedBy: 'Lieutenant Derrick Holloway',
+      updatedAt: ts,
+    },
+  ];
+
   return {
     settings,
     stations,
@@ -1170,6 +1350,10 @@ export function buildDemoSeedData(): {
     activeDispatches,
     equipmentAssets,
     vehicleServiceLogs,
+    trainingCourses,
+    trainingAssignments,
+    shiftLogs,
+    hoseTestLogs,
   };
 }
 
@@ -1199,6 +1383,10 @@ export async function seedIfEmpty(): Promise<boolean> {
         db.activeDispatches,
         db.equipmentAssets,
         db.vehicleServiceLogs,
+        db.trainingCourses,
+        db.trainingAssignments,
+        db.shiftLogs,
+        db.hoseTestLogs,
       ],
       async () => {
         await db.departmentSettings.put(seed.settings);
@@ -1218,9 +1406,39 @@ export async function seedIfEmpty(): Promise<boolean> {
         await db.activeDispatches.bulkPut(seed.activeDispatches);
         await db.equipmentAssets.bulkPut(seed.equipmentAssets);
         await db.vehicleServiceLogs.bulkPut(seed.vehicleServiceLogs);
+        await db.trainingCourses.bulkPut(seed.trainingCourses);
+        await db.trainingAssignments.bulkPut(seed.trainingAssignments);
+        await db.shiftLogs.bulkPut(seed.shiftLogs);
+        await db.hoseTestLogs.bulkPut(seed.hoseTestLogs);
       }
     );
     return true;
+  }
+
+  // Upgrade path for existing browsers moving to v7 (Mini-LMS, Shift Logs, Hose Tests, NERIS Responders)
+  const [existingCourses, existingShiftLogs, existingHose] = await Promise.all([
+    db.trainingCourses.count(),
+    db.shiftLogs.count(),
+    db.hoseTestLogs.count(),
+  ]);
+
+  if (existingCourses === 0 && existingShiftLogs === 0 && existingHose === 0) {
+    await db.transaction(
+      'rw',
+      [db.trainingCourses, db.trainingAssignments, db.shiftLogs, db.hoseTestLogs, db.incidents],
+      async () => {
+        await db.trainingCourses.bulkPut(seed.trainingCourses);
+        await db.trainingAssignments.bulkPut(seed.trainingAssignments);
+        await db.shiftLogs.bulkPut(seed.shiftLogs);
+        await db.hoseTestLogs.bulkPut(seed.hoseTestLogs);
+        for (const inc of seed.incidents) {
+          const cur = await db.incidents.get(inc.id);
+          if (cur && !cur.respondingMemberIds) {
+            await db.incidents.put({ ...cur, respondingMemberIds: inc.respondingMemberIds });
+          }
+        }
+      }
+    );
   }
 
   // Upgrade path for existing browsers moving to v6 (SCBA PAKs + NFPA Equipment PM + Vehicle Service History)
@@ -1330,6 +1548,10 @@ export async function resetDemoData(): Promise<void> {
       db.activeDispatches,
       db.equipmentAssets,
       db.vehicleServiceLogs,
+      db.trainingCourses,
+      db.trainingAssignments,
+      db.shiftLogs,
+      db.hoseTestLogs,
       db.syncOutbox,
     ],
     async () => {
@@ -1351,6 +1573,10 @@ export async function resetDemoData(): Promise<void> {
       await db.activeDispatches.clear();
       await db.equipmentAssets.clear();
       await db.vehicleServiceLogs.clear();
+      await db.trainingCourses.clear();
+      await db.trainingAssignments.clear();
+      await db.shiftLogs.clear();
+      await db.hoseTestLogs.clear();
       await db.syncOutbox.clear();
 
       await db.departmentSettings.put(seed.settings);
@@ -1370,6 +1596,10 @@ export async function resetDemoData(): Promise<void> {
       await db.activeDispatches.bulkPut(seed.activeDispatches);
       await db.equipmentAssets.bulkPut(seed.equipmentAssets);
       await db.vehicleServiceLogs.bulkPut(seed.vehicleServiceLogs);
+      await db.trainingCourses.bulkPut(seed.trainingCourses);
+      await db.trainingAssignments.bulkPut(seed.trainingAssignments);
+      await db.shiftLogs.bulkPut(seed.shiftLogs);
+      await db.hoseTestLogs.bulkPut(seed.hoseTestLogs);
     }
   );
 }

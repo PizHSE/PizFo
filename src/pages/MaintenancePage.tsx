@@ -14,11 +14,13 @@ import {
 import {
   db,
   deleteEquipmentAsset,
+  deleteHoseTestRecord,
   deleteVehicleServiceLog,
   deleteWorkOrder,
   generateId,
   saveApparatus,
   saveEquipmentAsset,
+  saveHoseTestRecord,
   saveVehicleServiceLog,
   saveWorkOrder,
 } from '../db/database';
@@ -27,6 +29,7 @@ import { dispatchNotification } from '../services/notificationService';
 import type {
   EquipmentAsset,
   EquipmentCategory,
+  HoseTestRecord,
   Member,
   VehicleServiceLog,
   VehicleServiceType,
@@ -163,7 +166,7 @@ function evaluateAssetCompliance(asset: EquipmentAsset): {
   return { level: 'COMPLIANT', reason: `Next test in ${testDays}d` };
 }
 
-type MaintTab = 'WORK_ORDERS' | 'NFPA_PM' | 'VEHICLE_HISTORY';
+type MaintTab = 'WORK_ORDERS' | 'NFPA_PM' | 'VEHICLE_HISTORY' | 'HOSE_TESTING';
 
 export function MaintenancePage() {
   const { activeStationId, activeMember, canManageFleet } = useAppContext();
@@ -188,6 +191,14 @@ export function MaintenancePage() {
           .then((rows) => rows.sort((a, b) => b.serviceDate.localeCompare(a.serviceDate))),
       []
     ) ?? [];
+  const allHoseTests =
+    useLiveQuery(
+      () =>
+        db.hoseTestLogs
+          .toArray()
+          .then((rows) => rows.sort((a, b) => b.testDate.localeCompare(a.testDate))),
+      []
+    ) ?? [];
 
   const [activeTab, setActiveTab] = useState<MaintTab>('WORK_ORDERS');
   const [statusFilter, setStatusFilter] = useState<'ALL' | WorkOrderStatus>('ALL');
@@ -198,6 +209,8 @@ export function MaintenancePage() {
   const [assetDraft, setAssetDraft] = useState<EquipmentAsset | null>(null);
   const [showServiceForm, setShowServiceForm] = useState(false);
   const [serviceDraft, setServiceDraft] = useState<VehicleServiceLog | null>(null);
+  const [showHoseForm, setShowHoseForm] = useState(false);
+  const [hoseDraft, setHoseDraft] = useState<HoseTestRecord | null>(null);
   const [alertFeedback, setAlertFeedback] = useState<string | null>(null);
 
   const rigMap = new Map(apparatus.map((a) => [a.id, a]));
@@ -221,6 +234,9 @@ export function MaintenancePage() {
   );
   const visibleServiceLogs = allServiceLogs.filter(
     (l) => activeStationId === 'ALL' || l.stationId === activeStationId
+  );
+  const visibleHoseTests = allHoseTests.filter(
+    (h) => activeStationId === 'ALL' || h.stationId === activeStationId
   );
 
   const openWoCount = stationWorkOrders.filter((w) => w.status !== 'RESOLVED').length;
@@ -420,6 +436,38 @@ export function MaintenancePage() {
     setServiceDraft(null);
   };
 
+  const openNewHoseTest = () => {
+    const firstRig = visibleRigs[0] ?? apparatus[0];
+    setHoseDraft({
+      id: generateId('ht'),
+      stationId: firstRig?.stationId ?? 'stn-1',
+      apparatusId: firstRig?.id ?? '',
+      hoseId: `H-175-${String(allHoseTests.length + 10).padStart(2, '0')}`,
+      diameterInches: '1.75',
+      lengthFt: 50,
+      couplingType: '1.5" NST',
+      testDate: new Date().toISOString().slice(0, 10),
+      testPsi: 300,
+      result: 'PASS',
+      failureReason: '',
+      testedBy: activeMember ? `${activeMember.rank} ${activeMember.lastName}` : 'Station Crew',
+      updatedAt: new Date().toISOString(),
+    });
+    setShowHoseForm(true);
+  };
+
+  const handleSaveHoseTest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!hoseDraft) return;
+    const rig = rigMap.get(hoseDraft.apparatusId);
+    await saveHoseTestRecord({
+      ...hoseDraft,
+      stationId: rig?.stationId ?? hoseDraft.stationId,
+    });
+    setShowHoseForm(false);
+    setHoseDraft(null);
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -471,6 +519,15 @@ export function MaintenancePage() {
               <Plus className="h-4 w-4" /> Log Fleet Service
             </button>
           )}
+          {activeTab === 'HOSE_TESTING' && (
+            <button
+              type="button"
+              onClick={openNewHoseTest}
+              className="inline-flex items-center gap-1.5 rounded-[4px] bg-[#C81E1E] px-4 py-2 text-xs font-extrabold text-white hover:bg-[#B91C1C]"
+            >
+              <Plus className="h-4 w-4" /> Log Hose Section Test
+            </button>
+          )}
         </div>
       </div>
 
@@ -516,6 +573,18 @@ export function MaintenancePage() {
         >
           <Truck className="h-4 w-4" />
           Vehicle Maintenance History ({visibleServiceLogs.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('HOSE_TESTING')}
+          className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
+            activeTab === 'HOSE_TESTING'
+              ? 'bg-[#182633] text-white dark:bg-amber-500 dark:text-slate-950'
+              : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-[#121D27]'
+          }`}
+        >
+          <ShieldCheck className="h-4 w-4" />
+          Hose Testing — NFPA 1962 ({visibleHoseTests.length})
         </button>
       </div>
 
@@ -1356,6 +1425,238 @@ export function MaintenancePage() {
                       <button
                         type="button"
                         onClick={() => void deleteVehicleServiceLog(log.id)}
+                        className="rounded p-1 text-slate-400 hover:bg-rose-500/15 hover:text-rose-500"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* ==================== TAB 4: NFPA 1962 HOSE TESTING WORKSHEET ==================== */}
+      {activeTab === 'HOSE_TESTING' && (
+        <div className="space-y-5">
+          {/* Summary Strip */}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-xl border border-[#C6D4DE] bg-white p-4 dark:border-[#263B4D] dark:bg-[#182633]">
+              <div className="text-[11px] font-bold uppercase text-slate-500">Sections Tested</div>
+              <div className="font-mono-tabular mt-1 text-2xl font-black text-[#0F172A] dark:text-white">
+                {visibleHoseTests.length}
+              </div>
+            </div>
+            <div className="rounded-xl border border-[#C6D4DE] bg-white p-4 dark:border-[#263B4D] dark:bg-[#182633]">
+              <div className="text-[11px] font-bold uppercase text-slate-500">Total Footage</div>
+              <div className="font-mono-tabular mt-1 text-2xl font-black text-sky-600 dark:text-sky-400">
+                {visibleHoseTests.reduce((s, h) => s + h.lengthFt, 0).toLocaleString()} ft
+              </div>
+            </div>
+            <div className="rounded-xl border border-[#C6D4DE] bg-white p-4 dark:border-[#263B4D] dark:bg-[#182633]">
+              <div className="text-[11px] font-bold uppercase text-emerald-600">Passed</div>
+              <div className="font-mono-tabular mt-1 text-2xl font-black text-emerald-600 dark:text-emerald-400">
+                {visibleHoseTests.filter((h) => h.result === 'PASS').length}
+              </div>
+            </div>
+            <div className="rounded-xl border border-[#C6D4DE] bg-white p-4 dark:border-[#263B4D] dark:bg-[#182633]">
+              <div className="text-[11px] font-bold uppercase text-rose-600">Failed / OOS</div>
+              <div className="font-mono-tabular mt-1 text-2xl font-black text-rose-600 dark:text-rose-400">
+                {visibleHoseTests.filter((h) => h.result === 'FAIL').length}
+              </div>
+            </div>
+          </div>
+
+          {showHoseForm && hoseDraft && (
+            <form
+              onSubmit={handleSaveHoseTest}
+              className="rounded-2xl border border-amber-500/40 bg-white p-5 shadow-sm dark:bg-[#182633]"
+            >
+              <h3 className="mb-3 text-xs font-extrabold uppercase tracking-wider text-[#C81E1E] dark:text-amber-400">
+                Log NFPA 1962 Annual Hose Service Test
+              </h3>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold uppercase text-slate-500">Hose Section ID</label>
+                  <input
+                    type="text"
+                    required
+                    value={hoseDraft.hoseId}
+                    onChange={(e) => setHoseDraft({ ...hoseDraft, hoseId: e.target.value })}
+                    className="font-mono-tabular w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-bold dark:border-[#334E61] dark:bg-[#121D27]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold uppercase text-slate-500">Apparatus</label>
+                  <select
+                    value={hoseDraft.apparatusId}
+                    onChange={(e) => setHoseDraft({ ...hoseDraft, apparatusId: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm dark:border-[#334E61] dark:bg-[#121D27]"
+                  >
+                    {visibleRigs.map((r) => (
+                      <option key={r.id} value={r.id}>{r.unitDesignator}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold uppercase text-slate-500">Diameter (in)</label>
+                  <select
+                    value={hoseDraft.diameterInches}
+                    onChange={(e) => {
+                      const d = e.target.value as HoseTestRecord['diameterInches'];
+                      const isLdh = d === '4.0' || d === '5.0';
+                      setHoseDraft({
+                        ...hoseDraft,
+                        diameterInches: d,
+                        testPsi: isLdh ? 200 : 300,
+                        lengthFt: isLdh ? 100 : 50,
+                        couplingType: isLdh ? `${d}" Storz` : '1.5" / 2.5" NST',
+                      });
+                    }}
+                    className="font-mono-tabular w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-bold dark:border-[#334E61] dark:bg-[#121D27]"
+                  >
+                    <option value="1.0">1.0&quot; Booster / Wildland</option>
+                    <option value="1.75">1.75&quot; Attack</option>
+                    <option value="2.5">2.5&quot; Attack / Supply</option>
+                    <option value="3.0">3.0&quot; Supply</option>
+                    <option value="4.0">4.0&quot; LDH Supply</option>
+                    <option value="5.0">5.0&quot; LDH Supply</option>
+                  </select>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold uppercase text-slate-500">Length (ft)</label>
+                    <input
+                      type="number"
+                      min={10}
+                      step={5}
+                      value={hoseDraft.lengthFt}
+                      onChange={(e) => setHoseDraft({ ...hoseDraft, lengthFt: Number(e.target.value) })}
+                      className="font-mono-tabular w-full rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-2 text-sm font-bold dark:border-[#334E61] dark:bg-[#121D27]"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold uppercase text-slate-500">Test PSI</label>
+                    <input
+                      type="number"
+                      min={100}
+                      step={50}
+                      value={hoseDraft.testPsi}
+                      onChange={(e) => setHoseDraft({ ...hoseDraft, testPsi: Number(e.target.value) })}
+                      className="font-mono-tabular w-full rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-2 text-sm font-bold dark:border-[#334E61] dark:bg-[#121D27]"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold uppercase text-slate-500">Test Date</label>
+                  <input
+                    type="date"
+                    required
+                    value={hoseDraft.testDate}
+                    onChange={(e) => setHoseDraft({ ...hoseDraft, testDate: e.target.value })}
+                    className="font-mono-tabular w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm dark:border-[#334E61] dark:bg-[#121D27]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold uppercase text-slate-500">Result</label>
+                  <select
+                    value={hoseDraft.result}
+                    onChange={(e) =>
+                      setHoseDraft({ ...hoseDraft, result: e.target.value as 'PASS' | 'FAIL' })
+                    }
+                    className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-bold dark:border-[#334E61] dark:bg-[#121D27]"
+                  >
+                    <option value="PASS">PASS (3-Min Hold Verified)</option>
+                    <option value="FAIL">FAIL (Remove from Service)</option>
+                  </select>
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-[11px] font-bold uppercase text-slate-500">
+                    Failure Reason / Coupling Notes
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g., Coupling slippage, pinhole jacket leak..."
+                    value={hoseDraft.failureReason ?? ''}
+                    onChange={(e) => setHoseDraft({ ...hoseDraft, failureReason: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm dark:border-[#334E61] dark:bg-[#121D27]"
+                  />
+                </div>
+              </div>
+              <div className="mt-4 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowHoseForm(false)}
+                  className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600 dark:border-[#334E61] dark:text-slate-300"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-lg bg-amber-500 px-4 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-400"
+                >
+                  Save Hose Test
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* Hose Testing Worksheet Table */}
+          <div className="overflow-x-auto rounded-2xl border border-[#C6D4DE] bg-white shadow-sm dark:border-[#263B4D] dark:bg-[#182633]">
+            <table className="w-full border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500 dark:border-[#263B4D]">
+                  <th className="px-4 py-3">Hose ID</th>
+                  <th className="px-3 py-3">Apparatus</th>
+                  <th className="px-3 py-3">Size &amp; Coupling</th>
+                  <th className="px-3 py-3 text-right">Test PSI</th>
+                  <th className="px-3 py-3">Test Date</th>
+                  <th className="px-3 py-3">Result</th>
+                  <th className="px-3 py-3">Tested By / Notes</th>
+                  <th className="px-3 py-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 dark:divide-[#263B4D]">
+                {visibleHoseTests.map((h) => (
+                  <tr key={h.id} className="hover:bg-slate-50 dark:hover:bg-[#121D27]/60">
+                    <td className="font-mono-tabular px-4 py-3 font-black text-[#0F172A] dark:text-white">
+                      {h.hoseId}
+                    </td>
+                    <td className="px-3 py-3 font-bold text-[#182633] dark:text-amber-400">
+                      {rigMap.get(h.apparatusId)?.unitDesignator ?? h.apparatusId}
+                    </td>
+                    <td className="font-mono-tabular px-3 py-3 font-semibold">
+                      {h.diameterInches}&quot; × {h.lengthFt}ft ({h.couplingType})
+                    </td>
+                    <td className="font-mono-tabular px-3 py-3 text-right font-bold">
+                      {h.testPsi} PSI
+                    </td>
+                    <td className="font-mono-tabular px-3 py-3">{h.testDate}</td>
+                    <td className="px-3 py-3">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase ${
+                          h.result === 'PASS'
+                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                            : 'bg-rose-600 text-white'
+                        }`}
+                      >
+                        {h.result}
+                      </span>
+                    </td>
+                    <td className="px-3 py-3 text-slate-600 dark:text-slate-300">
+                      <div className="font-semibold">{h.testedBy}</div>
+                      {h.failureReason && (
+                        <div className="text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                          {h.failureReason}
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-3 py-3 text-right">
+                      <button
+                        type="button"
+                        onClick={() => void deleteHoseTestRecord(h.id)}
                         className="rounded p-1 text-slate-400 hover:bg-rose-500/15 hover:text-rose-500"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
