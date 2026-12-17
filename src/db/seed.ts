@@ -1,0 +1,913 @@
+import { db } from './database';
+import {
+  computeNfpa291Color,
+  DEFAULT_NERIS_REQUIRED_FIELDS,
+  type Apparatus,
+  type AttendanceException,
+  type DepartmentSettings,
+  type Hydrant,
+  type Member,
+  type NerisIncident,
+  type NotificationLog,
+  type ShiftAssignment,
+  type ShiftSwap,
+  type Station,
+  type TacticalPreplan,
+  type TruckCheckSubmission,
+  type WorkOrder,
+} from '../types/models';
+
+const nowIso = () => new Date().toISOString();
+
+function offsetDateIso(daysOffset: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + daysOffset);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function buildDemoSeedData(): {
+  settings: DepartmentSettings;
+  stations: Station[];
+  apparatus: Apparatus[];
+  members: Member[];
+  truckCheckSubmissions: TruckCheckSubmission[];
+  workOrders: WorkOrder[];
+  shiftAssignments: ShiftAssignment[];
+  shiftSwaps: ShiftSwap[];
+  attendanceExceptions: AttendanceException[];
+  notificationLogs: NotificationLog[];
+  incidents: NerisIncident[];
+  preplans: TacticalPreplan[];
+  hydrants: Hydrant[];
+} {
+  const ts = nowIso();
+  const today = offsetDateIso(0);
+  const tomorrow = offsetDateIso(1);
+  const dayAfter = offsetDateIso(2);
+  const inThreeDays = offsetDateIso(3);
+
+  const settings: DepartmentSettings = {
+    id: 'default',
+    departmentName: 'Pine Valley Fire District',
+    fdid: 'WI-54210',
+    city: 'Pine Valley',
+    state: 'WI',
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Chicago',
+    shiftPattern: 'Part-Time / Combination 12h & 24h',
+    autoApproveRoutineSwaps: false,
+    notificationWebhookUrl: '',
+    nerisRequiredFields: [...DEFAULT_NERIS_REQUIRED_FIELDS],
+    updatedAt: ts,
+  };
+
+  const stations: Station[] = [
+    {
+      id: 'stn-1',
+      stationNumber: '1',
+      name: 'Station 1 — Headquarters',
+      address: '410 Main St, Pine Valley, WI',
+      minStaffing: 4,
+      activeStaffing: 4,
+      isActive: true,
+      updatedAt: ts,
+    },
+    {
+      id: 'stn-2',
+      stationNumber: '2',
+      name: 'Station 2 — Westside',
+      address: '1850 Ridgeway Blvd, Pine Valley, WI',
+      minStaffing: 3,
+      activeStaffing: 2,
+      isActive: true,
+      updatedAt: ts,
+    },
+  ];
+
+  const apparatus: Apparatus[] = [
+    {
+      id: 'app-e1',
+      stationId: 'stn-1',
+      unitDesignator: 'Engine 1',
+      radioId: 'E-1',
+      type: 'ENGINE',
+      makeModel: 'Pierce Enforcer 1500 GPM / 1000 Gal',
+      year: 2022,
+      status: 'IN_SERVICE',
+      statusNote: 'Full readiness — daily pump, SCBA & BLS jump-bag seal verified',
+      mileage: 28412,
+      engineHours: 2145.6,
+      pumpHours: 318.4,
+      openDeficiencies: 0,
+      isFrontLine: true,
+      updatedAt: ts,
+    },
+    {
+      id: 'app-l1',
+      stationId: 'stn-1',
+      unitDesignator: 'Ladder 1',
+      radioId: 'L-1',
+      type: 'LADDER',
+      makeModel: 'Rosenbauer 100ft Mid-Mount Platform',
+      year: 2019,
+      status: 'IN_SERVICE',
+      statusNote: 'Aerial hydraulics inspected; minor compartment latch logged',
+      mileage: 19840,
+      engineHours: 1620.2,
+      pumpHours: 142.0,
+      openDeficiencies: 1,
+      isFrontLine: true,
+      updatedAt: ts,
+    },
+    {
+      id: 'app-r2',
+      stationId: 'stn-2',
+      unitDesignator: 'Rescue 2',
+      radioId: 'R-2',
+      type: 'RESCUE',
+      makeModel: 'Spartan Heavy Rescue / Extrication',
+      year: 2021,
+      status: 'LIMITED_SERVICE',
+      statusNote: 'Curbside LED scene light relay awaiting parts; full extrication ready',
+      mileage: 34910,
+      engineHours: 2688.5,
+      pumpHours: 0,
+      openDeficiencies: 2,
+      isFrontLine: true,
+      updatedAt: ts,
+    },
+    {
+      id: 'app-b2',
+      stationId: 'stn-2',
+      unitDesignator: 'Brush 2',
+      radioId: 'B-2',
+      type: 'BRUSH',
+      makeModel: 'Ford F-550 4x4 Skid Unit 300 Gal',
+      year: 2023,
+      status: 'IN_SERVICE',
+      statusNote: 'Wildland pack loaded; foam cell topped off',
+      mileage: 8420,
+      engineHours: 612.8,
+      pumpHours: 94.5,
+      openDeficiencies: 0,
+      isFrontLine: true,
+      updatedAt: ts,
+    },
+  ];
+
+  const members: Member[] = [
+    {
+      id: 'mem-01',
+      firstName: 'Marcus',
+      lastName: 'Vance',
+      badgeNumber: '101',
+      rank: 'Fire Chief',
+      seniorityRank: 1,
+      role: 'ADMIN',
+      stationId: 'stn-1',
+      qualifications: ['ADMIN', 'OFFICER', 'DRIVER_PUMP', 'FF_BLS', 'FF_EMT'],
+      pin: '1234',
+      weeklyHourCap: 40,
+      scheduledHoursThisWeek: 36,
+      onDuty: true,
+      isActive: true,
+      email: 'chief.vance@pinevalleyfd.org',
+      notificationPreference: 'BOTH',
+      updatedAt: ts,
+    },
+    {
+      id: 'mem-02',
+      firstName: 'Elena',
+      lastName: 'Kowalski',
+      badgeNumber: '104',
+      rank: 'Captain',
+      seniorityRank: 2,
+      role: 'OFFICER',
+      stationId: 'stn-1',
+      qualifications: ['OFFICER', 'DRIVER_PUMP', 'DRIVER_AERIAL', 'FF_BLS', 'PARAMEDIC'],
+      pin: '1234',
+      weeklyHourCap: 36,
+      scheduledHoursThisWeek: 24,
+      onDuty: true,
+      isActive: true,
+      email: 'capt.kowalski@pinevalleyfd.org',
+      notificationPreference: 'BOTH',
+      updatedAt: ts,
+    },
+    {
+      id: 'mem-03',
+      firstName: 'Derrick',
+      lastName: 'Holloway',
+      badgeNumber: '109',
+      rank: 'Lieutenant',
+      seniorityRank: 3,
+      role: 'OFFICER',
+      stationId: 'stn-2',
+      qualifications: ['OFFICER', 'DRIVER_PUMP', 'RESCUE_TECH', 'FF_BLS', 'FF_EMT'],
+      pin: '2109',
+      weeklyHourCap: 29,
+      scheduledHoursThisWeek: 24,
+      onDuty: true,
+      isActive: true,
+      email: 'lt.holloway@pinevalleyfd.org',
+      notificationPreference: 'BOTH',
+      updatedAt: ts,
+    },
+    {
+      id: 'mem-04',
+      firstName: 'Hannah',
+      lastName: 'Lindqvist',
+      badgeNumber: '112',
+      rank: 'Engineer',
+      seniorityRank: 4,
+      role: 'FIREFIGHTER',
+      stationId: 'stn-1',
+      qualifications: ['DRIVER_PUMP', 'DRIVER_AERIAL', 'FF_BLS', 'FF_EMT'],
+      pin: '2112',
+      weeklyHourCap: 29,
+      scheduledHoursThisWeek: 24,
+      onDuty: true,
+      isActive: true,
+      email: 'h.lindqvist@pinevalleyfd.org',
+      notificationPreference: 'PUSH',
+      updatedAt: ts,
+    },
+    {
+      id: 'mem-05',
+      firstName: 'Carlos',
+      lastName: 'Mendoza',
+      badgeNumber: '115',
+      rank: 'Engineer',
+      seniorityRank: 5,
+      role: 'FIREFIGHTER',
+      stationId: 'stn-2',
+      qualifications: ['DRIVER_PUMP', 'FF_BLS', 'PARAMEDIC', 'HAZMAT_TECH'],
+      pin: '2115',
+      weeklyHourCap: 29,
+      scheduledHoursThisWeek: 24,
+      onDuty: true,
+      isActive: true,
+      email: 'c.mendoza@pinevalleyfd.org',
+      notificationPreference: 'EMAIL',
+      updatedAt: ts,
+    },
+    {
+      id: 'mem-06',
+      firstName: 'Trevor',
+      lastName: 'Briggs',
+      badgeNumber: '118',
+      rank: 'FF / Paramedic',
+      seniorityRank: 6,
+      role: 'FIREFIGHTER',
+      stationId: 'stn-1',
+      qualifications: ['FF_BLS', 'PARAMEDIC', 'RESCUE_TECH'],
+      pin: '2118',
+      weeklyHourCap: 29,
+      scheduledHoursThisWeek: 12,
+      onDuty: true,
+      isActive: true,
+      email: 't.briggs@pinevalleyfd.org',
+      notificationPreference: 'BOTH',
+      updatedAt: ts,
+    },
+    {
+      id: 'mem-07',
+      firstName: 'Nadia',
+      lastName: 'Patel',
+      badgeNumber: '121',
+      rank: 'FF / BLS',
+      seniorityRank: 7,
+      role: 'FIREFIGHTER',
+      stationId: 'stn-1',
+      qualifications: ['FF_BLS', 'FF_EMT', 'HAZMAT_TECH'],
+      pin: '2121',
+      weeklyHourCap: 29,
+      scheduledHoursThisWeek: 16,
+      onDuty: false,
+      isActive: true,
+      email: 'n.patel@pinevalleyfd.org',
+      notificationPreference: 'BOTH',
+      updatedAt: ts,
+    },
+    {
+      id: 'mem-08',
+      firstName: 'Jordan',
+      lastName: 'McAllister',
+      badgeNumber: '124',
+      rank: 'FF / Driver',
+      seniorityRank: 8,
+      role: 'FIREFIGHTER',
+      stationId: 'stn-2',
+      qualifications: ['DRIVER_PUMP', 'FF_BLS', 'FF_EMT'],
+      pin: '2124',
+      weeklyHourCap: 29,
+      scheduledHoursThisWeek: 12,
+      onDuty: false,
+      isActive: true,
+      email: 'j.mcallister@pinevalleyfd.org',
+      notificationPreference: 'BOTH',
+      updatedAt: ts,
+    },
+    {
+      id: 'mem-09',
+      firstName: 'Samantha',
+      lastName: 'Olsen',
+      badgeNumber: '127',
+      rank: 'FF / Paramedic',
+      seniorityRank: 9,
+      role: 'FIREFIGHTER',
+      stationId: 'stn-2',
+      qualifications: ['FF_BLS', 'PARAMEDIC', 'FF_EMT'],
+      pin: '2127',
+      weeklyHourCap: 24,
+      scheduledHoursThisWeek: 12,
+      onDuty: false,
+      isActive: true,
+      email: 's.olsen@pinevalleyfd.org',
+      notificationPreference: 'EMAIL',
+      updatedAt: ts,
+    },
+    {
+      id: 'mem-10',
+      firstName: 'Devon',
+      lastName: 'Brooks',
+      badgeNumber: '131',
+      rank: 'Firefighter',
+      seniorityRank: 10,
+      role: 'FIREFIGHTER',
+      stationId: 'stn-1',
+      qualifications: ['FF_BLS', 'FF_EMT'],
+      pin: '2131',
+      weeklyHourCap: 24,
+      scheduledHoursThisWeek: 12,
+      onDuty: false,
+      isActive: true,
+      email: 'd.brooks@pinevalleyfd.org',
+      notificationPreference: 'PUSH',
+      updatedAt: ts,
+    },
+    {
+      id: 'mem-11',
+      firstName: 'Riley',
+      lastName: 'Chen',
+      badgeNumber: '134',
+      rank: 'Firefighter',
+      seniorityRank: 11,
+      role: 'FIREFIGHTER',
+      stationId: 'stn-2',
+      qualifications: ['FF_BLS', 'FF_EMT', 'RESCUE_TECH'],
+      pin: '2134',
+      weeklyHourCap: 24,
+      scheduledHoursThisWeek: 0,
+      onDuty: false,
+      isActive: true,
+      email: 'r.chen@pinevalleyfd.org',
+      notificationPreference: 'BOTH',
+      updatedAt: ts,
+    },
+    {
+      id: 'mem-12',
+      firstName: 'Caleb',
+      lastName: 'Sorenson',
+      badgeNumber: '139',
+      rank: 'Probationary FF',
+      seniorityRank: 12,
+      role: 'FIREFIGHTER',
+      stationId: 'stn-1',
+      qualifications: ['FF_BLS'],
+      pin: '1234',
+      weeklyHourCap: 20,
+      scheduledHoursThisWeek: 12,
+      onDuty: false,
+      isActive: true,
+      email: 'c.sorenson@pinevalleyfd.org',
+      notificationPreference: 'BOTH',
+      updatedAt: ts,
+    },
+  ];
+
+  const truckCheckSubmissions: TruckCheckSubmission[] = [
+    {
+      id: 'chk-01',
+      apparatusId: 'app-e1',
+      stationId: 'stn-1',
+      inspectorMemberId: 'mem-04',
+      inspectorName: 'Engineer Hannah Lindqvist',
+      checkType: 'DAILY',
+      submittedAt: ts,
+      mileage: 28412,
+      engineHours: 2145.6,
+      pumpHours: 318.4,
+      fuelLevelPct: 95,
+      waterTankPct: 100,
+      items: [
+        { id: 'cab-1', zone: 'CAB_CHASSIS', category: 'CAB_CHASSIS', label: 'Fluid Levels, Air Brakes (120 PSI) & SCBA Cab Cylinders >4200 PSI', status: 'PASS', note: '' },
+        { id: 'pmp-1', zone: 'PUMP_PANEL', category: 'PUMP_AERIAL', label: 'Pump Shift, Primer, Gauges & Tank-to-Pump Valve', status: 'PASS', note: '' },
+        { id: 'off-1', zone: 'OFFICER_SIDE', category: 'BLS_SEAL', label: 'BLS Medical Jump Bag & AED Tamper Seal Intact (Non-Clinical)', status: 'PASS', note: '' },
+      ],
+      deficiencyCount: 0,
+      overallStatus: 'PASSED',
+      updatedAt: ts,
+    },
+  ];
+
+  const workOrders: WorkOrder[] = [
+    {
+      id: 'wo-01',
+      apparatusId: 'app-l1',
+      stationId: 'stn-1',
+      title: 'Rear Curbside Compartment Roll-Up Latch Sticking',
+      description: 'Roll-up door latch on R3 requires two pulls to release; lube & alignment needed.',
+      category: 'BODY_COMPARTMENT',
+      priority: 'ROUTINE',
+      status: 'OPEN',
+      reportedBy: 'Captain Elena Kowalski',
+      assignedVendor: 'Station Fleet Shop',
+      createdAt: ts,
+      updatedAt: ts,
+    },
+    {
+      id: 'wo-02',
+      apparatusId: 'app-r2',
+      stationId: 'stn-2',
+      title: 'Curbside LED Scene Light Relay Intermittent',
+      description: 'Right-side Whelen scene floodlight drops out after 3 minutes. Relay #4 ordered.',
+      category: 'ELECTRICAL_LIGHTS',
+      priority: 'HIGH',
+      status: 'AWAITING_PARTS',
+      reportedBy: 'Lieutenant Derrick Holloway',
+      assignedVendor: 'Badger EVT Services',
+      createdAt: ts,
+      updatedAt: ts,
+    },
+    {
+      id: 'wo-03',
+      apparatusId: 'app-r2',
+      stationId: 'stn-2',
+      title: 'Hydraulic Spreader Charger Cord Strain Relief',
+      description: 'Shoreline charger cradle in L2 shows frayed boot; still charging normally.',
+      category: 'SCBA_EQUIPMENT',
+      priority: 'ROUTINE',
+      status: 'IN_PROGRESS',
+      reportedBy: 'Engineer Carlos Mendoza',
+      assignedVendor: 'Station Fleet Shop',
+      createdAt: ts,
+      updatedAt: ts,
+    },
+  ];
+
+  const shiftAssignments: ShiftAssignment[] = [
+    {
+      id: 'shf-01',
+      stationId: 'stn-1',
+      date: today,
+      shiftSlot: 'DAY_0700_1900',
+      hours: 12,
+      memberId: 'mem-02',
+      requiredQualification: 'OFFICER',
+      status: 'SCHEDULED',
+      notes: 'Station 1 Day Company Officer',
+      updatedAt: ts,
+    },
+    {
+      id: 'shf-02',
+      stationId: 'stn-1',
+      date: today,
+      shiftSlot: 'DAY_0700_1900',
+      hours: 12,
+      memberId: 'mem-04',
+      requiredQualification: 'DRIVER_PUMP',
+      status: 'SCHEDULED',
+      notes: 'Engine 1 / Ladder 1 Engineer',
+      updatedAt: ts,
+    },
+    {
+      id: 'shf-03',
+      stationId: 'stn-1',
+      date: today,
+      shiftSlot: 'NIGHT_1900_0700',
+      hours: 12,
+      memberId: null,
+      requiredQualification: 'FF_BLS',
+      status: 'OPEN_BID',
+      notes: 'Open night FF/BLS slot — eligible for part-time bid',
+      updatedAt: ts,
+    },
+    {
+      id: 'shf-04',
+      stationId: 'stn-2',
+      date: today,
+      shiftSlot: 'DAY_0700_1900',
+      hours: 12,
+      memberId: 'mem-03',
+      requiredQualification: 'OFFICER',
+      status: 'SCHEDULED',
+      notes: 'Station 2 Duty Officer',
+      updatedAt: ts,
+    },
+    {
+      id: 'shf-05',
+      stationId: 'stn-2',
+      date: tomorrow,
+      shiftSlot: 'DAY_0700_1900',
+      hours: 12,
+      memberId: null,
+      requiredQualification: 'DRIVER_PUMP',
+      status: 'OPEN_BID',
+      notes: 'Westside Rescue 2 / Brush 2 Driver needed',
+      updatedAt: ts,
+    },
+    {
+      id: 'shf-06',
+      stationId: 'stn-1',
+      date: dayAfter,
+      shiftSlot: 'FULL_24H',
+      hours: 24,
+      memberId: 'mem-06',
+      requiredQualification: 'FF_BLS',
+      status: 'SCHEDULED',
+      notes: 'Weekend 24h shift',
+      updatedAt: ts,
+    },
+  ];
+
+  const shiftSwaps: ShiftSwap[] = [
+    {
+      id: 'swp-01',
+      shiftAssignmentId: 'shf-02',
+      stationId: 'stn-1',
+      date: today,
+      shiftSlot: 'DAY_0700_1900',
+      hours: 12,
+      requiredQualification: 'DRIVER_PUMP',
+      swapType: 'OPEN_GIVEAWAY',
+      proposingMemberId: 'mem-04',
+      targetMemberId: null,
+      tradeDate: '',
+      claimingMemberId: null,
+      status: 'OPEN_FOR_SWAP',
+      overCapWarning: false,
+      notes: 'Family conflict — open to any qualified Driver/Pump Op.',
+      createdAt: ts,
+      updatedAt: ts,
+    },
+    {
+      id: 'swp-02',
+      shiftAssignmentId: 'shf-06',
+      stationId: 'stn-1',
+      date: dayAfter,
+      shiftSlot: 'FULL_24H',
+      hours: 24,
+      requiredQualification: 'FF_BLS',
+      swapType: 'DIRECT_SWAP',
+      proposingMemberId: 'mem-06',
+      targetMemberId: 'mem-07',
+      tradeDate: inThreeDays,
+      claimingMemberId: 'mem-07',
+      status: 'ACCEPTED_BY_PEER',
+      overCapWarning: true,
+      notes: 'Swapping Saturday 24h for Sunday coverage. Exceeds 29h PT cap — awaiting Officer sign-off.',
+      createdAt: ts,
+      updatedAt: ts,
+    },
+  ];
+
+  const attendanceExceptions: AttendanceException[] = [
+    {
+      id: 'att-01',
+      shiftAssignmentId: 'shf-01',
+      memberId: 'mem-02',
+      stationId: 'stn-1',
+      date: today,
+      exceptionType: 'HOLDOVER_OT',
+      hoursDelta: 1.5,
+      notes: 'Late structure fire clean-up / hose reload on Engine 1',
+      loggedBy: 'Fire Chief Marcus Vance',
+      createdAt: ts,
+      updatedAt: ts,
+    },
+  ];
+
+  const notificationLogs: NotificationLog[] = [
+    {
+      id: 'ntf-01',
+      eventType: 'SWAP_POSTED',
+      recipientSummary: 'Vance, Kowalski +3 qualified crew',
+      channels: ['PUSH', 'EMAIL'],
+      title: 'Open Shift Swap: Driver / Pump Op (Stn 1)',
+      body: 'Engineer Lindqvist posted Day Shift (12h) for Open Giveaway. Qualified DRIVER_PUMP members can claim now.',
+      status: 'DELIVERED_LOCAL',
+      createdAt: ts,
+    },
+  ];
+
+  const incidents: NerisIncident[] = [
+    {
+      id: 'inc-01',
+      incidentNumber: '2026-00418',
+      stationId: 'stn-1',
+      nerisTypeCode: 'FIRE_STRUCTURE',
+      dispositionCode: 'EXTINGUISHED_INVESTIGATED',
+      locationAddress: '724 Oakridge Dr, Pine Valley, WI',
+      districtZone: 'Box 1-2 (Central Residential)',
+      alarmAt: '2026-12-14T18:14',
+      enrouteAt: '2026-12-14T18:15',
+      onSceneAt: '2026-12-14T18:20',
+      waterOnFireAt: '2026-12-14T18:23',
+      controlledAt: '2026-12-14T18:38',
+      clearedAt: '2026-12-14T19:42',
+      respondingUnitIds: ['app-e1', 'app-l1'],
+      commandOfficer: 'Captain Elena Kowalski',
+      actionsTaken: ['11 - Extinguishment', '51 - Ventilate', '86 - Investigate'],
+      narrative:
+        'Dispatched for reported chimney/attic smoke in 2-story wood-frame residence. E-1 stretched 1-3/4" preconnect; L-1 established vertical access and checked extension with TIC. Fire confined to chase; no injuries. Non-PHI operational record.',
+      nfpaBenchmark: 'NFPA_1720',
+      status: 'COMPLETED',
+      updatedAt: ts,
+    },
+    {
+      id: 'inc-02',
+      incidentNumber: '2026-00421',
+      stationId: 'stn-2',
+      nerisTypeCode: 'RESCUE_MVC',
+      dispositionCode: 'HAZARD_MITIGATED',
+      locationAddress: 'Hwy 51 & Ridgeway Blvd, Pine Valley, WI',
+      districtZone: 'Box 2-1 (Westside Corridor)',
+      alarmAt: '2026-12-15T07:42',
+      enrouteAt: '2026-12-15T07:44',
+      onSceneAt: '2026-12-15T07:48',
+      waterOnFireAt: '',
+      controlledAt: '2026-12-15T08:05',
+      clearedAt: '2026-12-15T08:30',
+      respondingUnitIds: ['app-r2', 'app-b2'],
+      commandOfficer: 'Lieutenant Derrick Holloway',
+      actionsTaken: ['22 - Extrication', '44 - HazMat Fluid Control', '81 - Traffic Control'],
+      narrative:
+        'Two-vehicle intersection collision. R-2 stabilized vehicle with struts, performed driver-side door pop, and secured battery. Absorbent applied to coolant spill. Scene turned over to County Sheriff.',
+      nfpaBenchmark: 'NFPA_1720',
+      status: 'COMPLETED',
+      updatedAt: ts,
+    },
+  ];
+
+  const preplans: TacticalPreplan[] = [
+    {
+      id: 'pre-01',
+      stationId: 'stn-1',
+      occupancyName: 'Pine Valley Timber & Truss Co.',
+      address: '910 Industrial Pkwy, Pine Valley, WI',
+      occupancyType: 'INDUSTRIAL',
+      constructionType: 'Type III-B (Ordinary / Unprotected)',
+      roofType: 'Bowstring Wood Truss — Early Collapse Hazard',
+      floorTrussAlert: 'Slab-on-grade main mill; lightweight wood I-joist mezzanine office on Alpha side',
+      stories: 1,
+      sprinklered: true,
+      fdcLocation: 'Alpha/Bravo corner near main office entry (2.5" Siamese)',
+      knoxBoxLocation: 'Alpha side main office door, 5 ft right of frame',
+      firePumpRiserRoom: 'Bravo exterior door #3 — Wet-pipe riser + 1000 GPM diesel fire pump',
+      nearestHydrant: 'HYD-104: Industrial Pkwy & Mill Rd (120 ft Alpha)',
+      hydrantFlowGpm: 1250,
+      utilityShutoffs: 'Electric: Charlie wall exterior disconnect. Gas: Bravo side yellow bollard meter.',
+      tier2HazmatNotes: 'Tier II: 2x 500-gal Propane tanks (Charlie pad), 110 gal wood-treatment solvent (Drum cage Delta).',
+      hazards: ['Bowstring Truss Roof', 'Sawdust Explosion Hazard', 'Propane Forklift Cylinders (Charlie)'],
+      tacticalNotes:
+        'No interior roof operations once fire involves truss space. Establish defensive master streams from Ladder 1 on Alpha/Bravo corner.',
+      offlineCachedAt: ts,
+      lastReviewedAt: '2026-11-20',
+      updatedAt: ts,
+    },
+    {
+      id: 'pre-02',
+      stationId: 'stn-2',
+      occupancyName: 'Westside Elementary School',
+      address: '2100 Ridgeway Blvd, Pine Valley, WI',
+      occupancyType: 'SCHOOL_ASSEMBLY',
+      constructionType: 'Type II-B (Non-Combustible Masonry / Steel)',
+      roofType: 'Open-Web Steel Bar Joist w/ Membrane Deck',
+      floorTrussAlert: 'Precast concrete hollow-core 2nd floor deck (no combustible floor truss)',
+      stories: 2,
+      sprinklered: true,
+      fdcLocation: 'Alpha side bus loop island, red strobe above',
+      knoxBoxLocation: 'Main Vestibule Door #1 (Alpha)',
+      firePumpRiserRoom: 'Delta Mechanical Room Door #7 (labeled RISER / FACP)',
+      nearestHydrant: 'HYD-201: Ridgeway Blvd curb directly across main entrance (85 ft)',
+      hydrantFlowGpm: 1650,
+      utilityShutoffs: 'Boiler/Gas & Main Electrical Room: Delta side mechanical room Door #7.',
+      tier2HazmatNotes: 'No Tier II bulk storage; standard custodial bleach/cleaners in B-wing closet.',
+      hazards: ['High Occupant Load (480 students)', 'Bus Loop Apparatus Clearance', 'Solar PV Array on South Wing Roof'],
+      tacticalNotes:
+        'Stage Rescue 2 on bus loop; keep west lane clear for Ladder 1 aerial access to second-floor classrooms. Rally point is north athletic field.',
+      offlineCachedAt: ts,
+      lastReviewedAt: '2026-12-01',
+      updatedAt: ts,
+    },
+  ];
+
+  const hydrants: Hydrant[] = [
+    {
+      id: 'hyd-101',
+      stationId: 'stn-1',
+      hydrantNumber: 'HYD-101',
+      location: '410 Main St & Pine Ave (Front of Station 1)',
+      flowGpm: 1750,
+      nfpa291Color: computeNfpa291Color(1750),
+      staticPsi: 68,
+      mainSizeInches: 12,
+      status: 'IN_SERVICE',
+      notes: 'Primary downtown loop main — 5" Storz steamer port',
+      updatedAt: ts,
+    },
+    {
+      id: 'hyd-104',
+      stationId: 'stn-1',
+      hydrantNumber: 'HYD-104',
+      location: '910 Industrial Pkwy & Mill Rd (Timber Co. Alpha)',
+      flowGpm: 1250,
+      nfpa291Color: computeNfpa291Color(1250),
+      staticPsi: 58,
+      mainSizeInches: 8,
+      status: 'IN_SERVICE',
+      notes: '8" dead-end industrial spur; good for single master stream',
+      updatedAt: ts,
+    },
+    {
+      id: 'hyd-201',
+      stationId: 'stn-2',
+      hydrantNumber: 'HYD-201',
+      location: '2100 Ridgeway Blvd (Westside Elementary)',
+      flowGpm: 1650,
+      nfpa291Color: computeNfpa291Color(1650),
+      staticPsi: 64,
+      mainSizeInches: 12,
+      status: 'IN_SERVICE',
+      notes: 'High-flow Class AA hydrant across bus loop',
+      updatedAt: ts,
+    },
+    {
+      id: 'hyd-208',
+      stationId: 'stn-2',
+      hydrantNumber: 'HYD-208',
+      location: 'County Rd K & Cedar Creek Ln (Rural Fringe)',
+      flowGpm: 650,
+      nfpa291Color: computeNfpa291Color(650),
+      staticPsi: 42,
+      mainSizeInches: 6,
+      status: 'IN_SERVICE',
+      notes: 'Class B rural edge main — request tanker shuttle on working structure fires',
+      updatedAt: ts,
+    },
+    {
+      id: 'hyd-212',
+      stationId: 'stn-2',
+      hydrantNumber: 'HYD-212',
+      location: 'Old Mill Rd & Riverbend Trail',
+      flowGpm: 380,
+      nfpa291Color: computeNfpa291Color(380),
+      staticPsi: 35,
+      mainSizeInches: 4,
+      status: 'OUT_OF_SERVICE',
+      notes: 'Class C low-flow / stem repair scheduled by Water Dept — bagged OOS',
+      updatedAt: ts,
+    },
+  ];
+
+  return {
+    settings,
+    stations,
+    apparatus,
+    members,
+    truckCheckSubmissions,
+    workOrders,
+    shiftAssignments,
+    shiftSwaps,
+    attendanceExceptions,
+    notificationLogs,
+    incidents,
+    preplans,
+    hydrants,
+  };
+}
+
+export async function seedIfEmpty(): Promise<boolean> {
+  const existingSettings = await db.departmentSettings.count();
+  const existingStations = await db.stations.count();
+  const seed = buildDemoSeedData();
+
+  if (existingSettings === 0 && existingStations === 0) {
+    await db.transaction(
+      'rw',
+      [
+        db.departmentSettings,
+        db.stations,
+        db.apparatus,
+        db.members,
+        db.truckCheckSubmissions,
+        db.workOrders,
+        db.shiftAssignments,
+        db.shiftSwaps,
+        db.attendanceExceptions,
+        db.notificationLogs,
+        db.incidents,
+        db.preplans,
+        db.hydrants,
+      ],
+      async () => {
+        await db.departmentSettings.put(seed.settings);
+        await db.stations.bulkPut(seed.stations);
+        await db.apparatus.bulkPut(seed.apparatus);
+        await db.members.bulkPut(seed.members);
+        await db.truckCheckSubmissions.bulkPut(seed.truckCheckSubmissions);
+        await db.workOrders.bulkPut(seed.workOrders);
+        await db.shiftAssignments.bulkPut(seed.shiftAssignments);
+        await db.shiftSwaps.bulkPut(seed.shiftSwaps);
+        await db.attendanceExceptions.bulkPut(seed.attendanceExceptions);
+        await db.notificationLogs.bulkPut(seed.notificationLogs);
+        await db.incidents.bulkPut(seed.incidents);
+        await db.preplans.bulkPut(seed.preplans);
+        await db.hydrants.bulkPut(seed.hydrants);
+      }
+    );
+    return true;
+  }
+
+  // Upgrade path for existing local IndexedDB instances moving to v3
+  const [existingSwaps, existingHydrants, existingNotifs] = await Promise.all([
+    db.shiftSwaps.count(),
+    db.hydrants.count(),
+    db.notificationLogs.count(),
+  ]);
+
+  if (existingSwaps === 0 && existingHydrants === 0) {
+    await db.transaction(
+      'rw',
+      [db.shiftSwaps, db.attendanceExceptions, db.notificationLogs, db.hydrants],
+      async () => {
+        await db.shiftSwaps.bulkPut(seed.shiftSwaps);
+        await db.attendanceExceptions.bulkPut(seed.attendanceExceptions);
+        if (existingNotifs === 0) {
+          await db.notificationLogs.bulkPut(seed.notificationLogs);
+        }
+        await db.hydrants.bulkPut(seed.hydrants);
+      }
+    );
+  }
+
+  return false;
+}
+
+export async function resetDemoData(): Promise<void> {
+  const seed = buildDemoSeedData();
+  await db.transaction(
+    'rw',
+    [
+      db.departmentSettings,
+      db.stations,
+      db.apparatus,
+      db.members,
+      db.truckCheckSubmissions,
+      db.workOrders,
+      db.shiftAssignments,
+      db.shiftSwaps,
+      db.attendanceExceptions,
+      db.notificationLogs,
+      db.compartmentConfigs,
+      db.incidents,
+      db.preplans,
+      db.hydrants,
+      db.syncOutbox,
+    ],
+    async () => {
+      await db.departmentSettings.clear();
+      await db.stations.clear();
+      await db.apparatus.clear();
+      await db.members.clear();
+      await db.truckCheckSubmissions.clear();
+      await db.workOrders.clear();
+      await db.shiftAssignments.clear();
+      await db.shiftSwaps.clear();
+      await db.attendanceExceptions.clear();
+      await db.notificationLogs.clear();
+      await db.compartmentConfigs.clear();
+      await db.incidents.clear();
+      await db.preplans.clear();
+      await db.hydrants.clear();
+      await db.syncOutbox.clear();
+
+      await db.departmentSettings.put(seed.settings);
+      await db.stations.bulkPut(seed.stations);
+      await db.apparatus.bulkPut(seed.apparatus);
+      await db.members.bulkPut(seed.members);
+      await db.truckCheckSubmissions.bulkPut(seed.truckCheckSubmissions);
+      await db.workOrders.bulkPut(seed.workOrders);
+      await db.shiftAssignments.bulkPut(seed.shiftAssignments);
+      await db.shiftSwaps.bulkPut(seed.shiftSwaps);
+      await db.attendanceExceptions.bulkPut(seed.attendanceExceptions);
+      await db.notificationLogs.bulkPut(seed.notificationLogs);
+      await db.incidents.bulkPut(seed.incidents);
+      await db.preplans.bulkPut(seed.preplans);
+      await db.hydrants.bulkPut(seed.hydrants);
+    }
+  );
+}

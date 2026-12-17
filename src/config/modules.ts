@@ -1,0 +1,103 @@
+import type { LucideIcon } from 'lucide-react';
+import {
+  LayoutDashboard,
+  Settings,
+  ClipboardCheck,
+  Wrench,
+  CalendarClock,
+  Flame,
+  MapPinned,
+} from 'lucide-react';
+
+export interface NavModuleItem {
+  id: string;
+  label: string;
+  shortLabel: string;
+  path: string;
+  icon: LucideIcon;
+  status: 'ACTIVE' | 'MODULE_READY';
+  description: string;
+  plannedTables?: string[];
+  standards?: string[];
+}
+
+export const CORE_NAV_ITEMS: NavModuleItem[] = [
+  {
+    id: 'dashboard',
+    label: 'Command Dashboard',
+    shortLabel: 'Command',
+    path: '/',
+    icon: LayoutDashboard,
+    status: 'ACTIVE',
+    description: 'Real-time fleet readiness, station staffing, and sync status.',
+  },
+  {
+    id: 'admin',
+    label: 'Admin & Fleet Setup',
+    shortLabel: 'Admin',
+    path: '/admin',
+    icon: Settings,
+    status: 'ACTIVE',
+    description: 'Department config, stations, apparatus registry, personnel roster, and sync.',
+  },
+];
+
+export const PLUGIN_MODULE_SLOTS: NavModuleItem[] = [
+  {
+    id: 'apparatus-checks',
+    label: 'Apparatus Checks',
+    shortLabel: 'Checks',
+    path: '/modules/apparatus-checks',
+    icon: ClipboardCheck,
+    status: 'ACTIVE',
+    description: 'Daily & weekly NFPA 1911 truck check sheets, compartment inventories, and SCBA readiness logs.',
+    plannedTables: ['truckCheckTemplates', 'truckCheckSubmissions', 'compartmentItems'],
+    standards: ['NFPA 1911', 'Offline Photo Capture'],
+  },
+  {
+    id: 'maintenance',
+    label: 'Maintenance',
+    shortLabel: 'Maint',
+    path: '/modules/maintenance',
+    icon: Wrench,
+    status: 'ACTIVE',
+    description: 'Deficiency tickets, apparatus work orders, EVT shop tracking, and preventive service intervals.',
+    plannedTables: ['workOrders', 'maintenanceLogs', 'serviceIntervals'],
+    standards: ['NFPA 1911', 'Fleet PM Tracking'],
+  },
+  {
+    id: 'scheduling',
+    label: 'Part-Time Scheduling',
+    shortLabel: 'Schedule',
+    path: '/modules/scheduling',
+    icon: CalendarClock,
+    status: 'ACTIVE',
+    description: 'Combination & part-time shift bidding, seniority-weighted assignments, and weekly hour-cap enforcement.',
+    plannedTables: ['shiftTemplates', 'shiftAssignments', 'availabilityBids'],
+    standards: ['FLSA 7(k) Caps', 'Qualification Rules'],
+  },
+  {
+    id: 'neris-incidents',
+    label: 'NERIS Incidents',
+    shortLabel: 'NERIS',
+    path: '/modules/neris-incidents',
+    icon: Flame,
+    status: 'ACTIVE',
+    description: 'Non-PHI fire/rescue incident logging aligned with the DHS/USFA NERIS schema and CAD timestamp capture.',
+    plannedTables: ['incidents', 'incidentUnits', 'incidentActions'],
+    standards: ['USFA NERIS v1', 'Non-PHI Operational'],
+  },
+  {
+    id: 'tactical-preplans',
+    label: 'Tactical Preplans',
+    shortLabel: 'Preplans',
+    path: '/modules/tactical-preplans',
+    icon: MapPinned,
+    status: 'ACTIVE',
+    description: 'Offline-cached target hazard pre-incident plans, FDC/hydrant locations, knox box notes, and roof construction.',
+    plannedTables: ['preplans', 'hydrants', 'hazardMarkers'],
+    standards: ['NFPA 1620', 'Offline Tile Cache'],
+  },
+];
+
+export const ALL_NAV_ITEMS: NavModuleItem[] = [...CORE_NAV_ITEMS, ...PLUGIN_MODULE_SLOTS];
