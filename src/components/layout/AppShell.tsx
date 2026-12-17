@@ -42,9 +42,16 @@ export function AppShell() {
           </select>
         </div>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-5 pb-24 sm:px-6 md:pb-8">
+        <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-5 pb-8 sm:px-6">
           <Outlet />
         </main>
+
+        {/* Persistent Operational & Compliance Disclaimer Footer */}
+        <footer className="mt-auto border-t border-slate-200 bg-slate-50/90 px-4 py-2.5 pb-20 text-center text-[11px] text-slate-500 md:pb-2.5 dark:border-slate-800/90 dark:bg-slate-950/90 dark:text-slate-400">
+          <p className="mx-auto max-w-5xl">
+            PizFö by PIZ HSE • Open Source (MIT) • Provided &ldquo;AS IS&rdquo; without warranty — Non-PHI operational readiness tool only (not a 911 CAD or clinical ePCR). Departments must independently validate standards, rotate default PINs, and maintain verified backups.
+          </p>
+        </footer>
       </div>
 
       <MobileBottomNav />

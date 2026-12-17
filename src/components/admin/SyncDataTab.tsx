@@ -431,23 +431,32 @@ export function SyncDataTab() {
           <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
           <div className="space-y-2 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
             <h4 className="text-sm font-extrabold text-slate-900 dark:text-white">
-              MIT License &amp; Non-PHI Operational Data Notice
+              Regulatory, Operational, Liability &amp; Data Governance Notice
             </h4>
             <p>
-              <strong>Operational Data Only (Non-HIPAA / Non-PHI):</strong> PizFö is designed strictly
-              for fire department fleet readiness, station operations, personnel rostering, and non-PHI
-              incident tracking. <strong>Do not enter Protected Health Information (PHI)</strong>,
-              patient names, dates of birth, or ePCR clinical narratives into this application.
+              <strong>Open Source (&ldquo;AS IS&rdquo; — No Warranty or Liability):</strong> PizFö by
+              PIZ HSE is licensed under the <strong>MIT License</strong> and provided{' '}
+              <strong>&ldquo;AS IS&rdquo;</strong> without warranty of any kind. PIZ HSE and
+              contributors bear no liability for any claim, damages, injury, or regulatory citation
+              arising from use of this software.
             </p>
             <p>
-              <strong>Open-Source MIT License (PIZHSE):</strong> PizFö is free, open-source software
-              distributed under the MIT License without warranty. Departments connecting an external
-              Supabase instance are responsible for configuring appropriate PostgreSQL Row-Level
-              Security (RLS) and network controls. Schema template provided in{' '}
+              <strong>Non-PHI Operational Scope Only:</strong> PizFö is strictly for fire
+              suppression, rescue, apparatus/station readiness, and non-clinical reporting. It is{' '}
+              <strong>not</strong> a 911 CAD dispatch system, DEA controlled-substance log, or
+              HIPAA ePCR. <strong>Do not enter Protected Health Information (PHI)</strong>, patient
+              names, DOBs, or clinical narratives.
+            </p>
+            <p>
+              <strong>Independent Validation &amp; Security Responsibility:</strong> PIZ HSE hosts no
+              databases and collects zero telemetry. Deploying departments must independently
+              validate checklists, preplans, hydrant flows, and NERIS/FLSA rules against AHJ &amp;
+              NFPA standards, <strong>rotate all default PINs (e.g., 1234)</strong>, harden Supabase
+              RLS policies in{' '}
               <code className="font-mono-tabular rounded bg-slate-200 px-1.5 py-0.5 dark:bg-slate-800">
                 supabase/schema.sql
               </code>
-              .
+              , and maintain verified JSON backups.
             </p>
           </div>
         </div>
