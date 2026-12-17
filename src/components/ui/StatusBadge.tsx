@@ -11,21 +11,21 @@ const STATUS_CONFIG: Record<
 > = {
   IN_SERVICE: {
     label: 'In Service',
-    dot: 'bg-emerald-400',
+    dot: 'bg-emerald-600 dark:bg-emerald-400',
     classes:
-      'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40',
+      'bg-emerald-50 text-emerald-900 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-500/40',
   },
   LIMITED_SERVICE: {
     label: 'Limited Service',
-    dot: 'bg-amber-400',
+    dot: 'bg-amber-600 dark:bg-amber-400',
     classes:
-      'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/40',
+      'bg-amber-50 text-amber-900 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-500/40',
   },
   OUT_OF_SERVICE: {
     label: 'Out of Service',
-    dot: 'bg-rose-500',
+    dot: 'bg-[#C81E1E] dark:bg-rose-400',
     classes:
-      'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/40',
+      'bg-rose-50 text-[#991B1B] border-rose-300 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-500/40',
   },
 };
 
@@ -33,11 +33,11 @@ export function StatusBadge({ status, size = 'md' }: StatusBadgeProps) {
   const cfg = STATUS_CONFIG[status];
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border font-semibold tracking-wide uppercase ${
-        size === 'sm' ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-1 text-xs'
+      className={`inline-flex items-center gap-1.5 rounded-[3px] border font-mono-tabular font-bold tracking-[0.04em] uppercase ${
+        size === 'sm' ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-0.5 text-[10px]'
       } ${cfg.classes}`}
     >
-      <span className={`h-2 w-2 rounded-full ${cfg.dot}`} />
+      <span className={`h-1.5 w-1.5 rounded-full ${cfg.dot}`} />
       {cfg.label}
     </span>
   );

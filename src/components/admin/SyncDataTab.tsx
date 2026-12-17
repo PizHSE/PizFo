@@ -162,7 +162,7 @@ export function SyncDataTab() {
           </div>
 
           <span
-            className={`rounded-full border px-3 py-1 text-xs font-bold uppercase ${
+            className={`rounded-[3px] border px-3 py-1 text-xs font-bold uppercase ${
               syncConfig.enabled
                 ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                 : 'border-slate-300 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'

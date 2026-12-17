@@ -850,7 +850,7 @@ export function TacticalPreplansPage() {
             {(['BLUE', 'GREEN', 'ORANGE', 'RED'] as const).map((color) => (
               <span
                 key={color}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${NFPA_291_STYLE[color].badge}`}
+                className={`inline-flex items-center gap-1.5 rounded-[3px] border px-2.5 py-0.5 text-[11px] font-bold ${NFPA_291_STYLE[color].badge}`}
               >
                 <span className={`h-2 w-2 rounded-full ${NFPA_291_STYLE[color].dot}`} />
                 {NFPA_291_STYLE[color].classLabel}
@@ -877,13 +877,13 @@ export function TacticalPreplansPage() {
                           {h.hydrantNumber}
                         </span>
                         <span
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${style.badge}`}
+                          className={`inline-flex items-center gap-1.5 rounded-[3px] border px-2 py-0.5 text-[10px] font-bold uppercase ${style.badge}`}
                         >
                           <span className={`h-2 w-2 rounded-full ${style.dot}`} />
                           {h.flowGpm} GPM ({h.nfpa291Color})
                         </span>
                         {h.status === 'OUT_OF_SERVICE' && (
-                          <span className="rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-bold uppercase text-white">
+                          <span className="rounded-[3px] bg-rose-600 px-2 py-0.5 font-mono-tabular text-[10px] font-bold uppercase text-white">
                             OUT OF SERVICE
                           </span>
                         )}

@@ -3,21 +3,17 @@ import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
   Building2,
-  Cloud,
-  Database,
   Gauge,
   HardHat,
   Lock,
   Settings,
   ShieldAlert,
   Siren,
-  Truck,
-  Users,
-  Wrench,
 } from 'lucide-react';
 import { db, saveApparatus } from '../db/database';
 import { useAppContext } from '../context/AppContext';
 import { StatusBadge } from '../components/ui/StatusBadge';
+import { MetricRail } from '../components/ui/MetricRail';
 import { PLUGIN_MODULE_SLOTS } from '../config/modules';
 import type { Apparatus, ApparatusStatus } from '../types/models';
 
@@ -177,132 +173,51 @@ export function DashboardPage() {
         </div>
       </div>
 
-      {/* 4 Summary KPI Cards */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {/* KPI 1: Front-Line Apparatus */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/90">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Front-Line Apparatus
-            </span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-              <Truck className="h-4 w-4" />
-            </div>
-          </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="font-mono-tabular text-3xl font-black text-slate-900 dark:text-white">
-              {frontLineInService}/{frontLineRigs.length}
-            </span>
-            <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-              In Service
-            </span>
-          </div>
-          <div className="mt-2 flex items-center gap-3 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-            <span className="text-amber-600 dark:text-amber-400">{frontLineLimited} Limited</span>
-            <span>•</span>
-            <span className={frontLineOos > 0 ? 'text-rose-600 dark:text-rose-400 font-bold' : ''}>
-              {frontLineOos} Out of Service
-            </span>
-          </div>
-        </div>
-
-        {/* KPI 2: Active Station Staffing */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/90">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Active Staffing
-            </span>
-            <div
-              className={`flex h-8 w-8 items-center justify-center rounded-lg ${
-                staffingMet
-                  ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
-                  : 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
-              }`}
-            >
-              <Users className="h-4 w-4" />
-            </div>
-          </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="font-mono-tabular text-3xl font-black text-slate-900 dark:text-white">
-              {onDutyCount}/{minStaffingTotal}
-            </span>
-            <span
-              className={`text-xs font-semibold ${
-                staffingMet
-                  ? 'text-emerald-600 dark:text-emerald-400'
-                  : 'text-amber-600 dark:text-amber-400'
-              }`}
-            >
-              {staffingMet ? 'Minimum Met' : 'Below Min'}
-            </span>
-          </div>
-          <div className="mt-2 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-            {filteredMembers.length} active roster members across {filteredStations.length}{' '}
-            {filteredStations.length === 1 ? 'station' : 'stations'}
-          </div>
-        </div>
-
-        {/* KPI 3: Open Deficiencies / Work Orders */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/90">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Open Deficiencies
-            </span>
-            <div
-              className={`flex h-8 w-8 items-center justify-center rounded-lg ${
-                totalDeficiencies > 0
-                  ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
-                  : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
-              }`}
-            >
-              <Wrench className="h-4 w-4" />
-            </div>
-          </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="font-mono-tabular text-3xl font-black text-slate-900 dark:text-white">
-              {totalDeficiencies}
-            </span>
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Work Orders
-            </span>
-          </div>
-          <div className="mt-2 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-            {rigsWithDeficiencies === 0
-              ? 'Zero fleet discrepancies logged'
-              : `Logged across ${rigsWithDeficiencies} ${rigsWithDeficiencies === 1 ? 'unit' : 'units'}`}
-          </div>
-        </div>
-
-        {/* KPI 4: Sync / Backup Health */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/90">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Sync &amp; Storage Health
-            </span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-500/15 text-sky-600 dark:text-sky-400">
-              {syncConfig.enabled ? <Cloud className="h-4 w-4" /> : <Database className="h-4 w-4" />}
-            </div>
-          </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-lg font-black text-slate-900 dark:text-white">
-              {!isOnline
-                ? 'Offline Safe'
-                : syncConfig.enabled
-                ? 'Supabase Sync'
-                : 'Local-Only DB'}
-            </span>
-          </div>
-          <div className="mt-2 flex items-center justify-between text-[11px] font-medium text-slate-500 dark:text-slate-400">
-            <span className="font-mono-tabular">{pendingOutboxCount} queued</span>
-            <Link
-              to="/admin?tab=sync"
-              className="font-semibold text-amber-600 hover:underline dark:text-amber-400"
-            >
-              Backup / Sync →
-            </Link>
-          </div>
-        </div>
-      </section>
+      {/* Unified Architectural Metric Rail (mirrors Cairn Suite) */}
+      <MetricRail
+        items={[
+          {
+            label: 'Front-Line Apparatus',
+            value: `${frontLineInService}/${frontLineRigs.length}`,
+            unit: 'In Service',
+            tone: frontLineOos > 0 ? 'crimson' : frontLineLimited > 0 ? 'amber' : 'emerald',
+            subtext: `${frontLineLimited} Limited • ${frontLineOos} Out of Service`,
+          },
+          {
+            label: 'Active Station Staffing',
+            value: `${onDutyCount}/${minStaffingTotal}`,
+            unit: staffingMet ? 'Min Met' : 'Below Min',
+            tone: staffingMet ? 'emerald' : 'amber',
+            subtext: `${filteredMembers.length} active crew across ${filteredStations.length} ${
+              filteredStations.length === 1 ? 'station' : 'stations'
+            }`,
+          },
+          {
+            label: 'Open Deficiencies',
+            value: totalDeficiencies,
+            unit: 'Work Orders',
+            tone: totalDeficiencies > 0 ? 'amber' : 'emerald',
+            subtext:
+              rigsWithDeficiencies === 0
+                ? 'Zero fleet discrepancies logged'
+                : `Logged across ${rigsWithDeficiencies} ${rigsWithDeficiencies === 1 ? 'unit' : 'units'}`,
+          },
+          {
+            label: 'Sync & Storage Health',
+            value: !isOnline ? 'Offline' : syncConfig.enabled ? 'Supabase' : 'IndexedDB',
+            unit: `${pendingOutboxCount} queued`,
+            tone: 'sky',
+            subtext: (
+              <Link
+                to="/admin?tab=sync"
+                className="font-semibold text-[#C81E1E] hover:underline dark:text-amber-400"
+              >
+                Backup / Sync Settings →
+              </Link>
+            ),
+          },
+        ]}
+      />
 
       {/* Live Apparatus Readiness Grid Grouped by Station */}
       <section className="space-y-6">

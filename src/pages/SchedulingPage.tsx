@@ -553,7 +553,7 @@ export function SchedulingPage() {
           <ArrowLeftRight className="h-4 w-4" />
           Shift Swaps &amp; Coverage
           {pendingSwapsCount > 0 && (
-            <span className="font-mono-tabular rounded-full bg-rose-500 px-1.5 py-0.2 text-[10px] font-black text-white">
+            <span className="font-mono-tabular rounded-[3px] bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
               {pendingSwapsCount}
             </span>
           )}
@@ -1025,7 +1025,7 @@ export function SchedulingPage() {
                     <div className="space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <span
-                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase ${
+                          className={`rounded-[3px] px-2.5 py-0.5 text-[10px] font-black uppercase ${
                             sw.status === 'APPROVED_BY_OFFICER'
                               ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                               : sw.status === 'ACCEPTED_BY_PEER'

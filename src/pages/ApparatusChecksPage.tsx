@@ -838,7 +838,7 @@ export function ApparatusChecksPage() {
                     {chk.mileage.toLocaleString()} mi • {chk.engineHours.toFixed(1)} eng
                   </span>
                   <span
-                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                    className={`rounded-[3px] px-2.5 py-0.5 text-[10px] font-bold uppercase ${
                       chk.deficiencyCount > 0
                         ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
                         : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'

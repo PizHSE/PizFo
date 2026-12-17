@@ -621,7 +621,7 @@ export function PersonnelRosterTab() {
                     <button
                       type="button"
                       onClick={() => void handleToggleOnDuty(m)}
-                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide transition ${
+                      className={`rounded-[3px] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide transition ${
                         m.onDuty
                           ? 'bg-emerald-500/15 text-emerald-700 ring-1 ring-emerald-500/40 dark:text-emerald-300'
                           : 'bg-slate-200/70 text-slate-500 hover:bg-slate-300/70 dark:bg-slate-800 dark:text-slate-400'

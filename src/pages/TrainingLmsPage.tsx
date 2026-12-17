@@ -328,7 +328,7 @@ export function TrainingLmsPage() {
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase ${
+                      className={`rounded-[3px] px-2.5 py-0.5 text-[10px] font-black uppercase ${
                         a.status === 'COMPLETED'
                           ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                           : isOverdue

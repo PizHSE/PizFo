@@ -543,7 +543,7 @@ export function NerisIncidentsPage() {
               <div className="flex flex-wrap items-center gap-2 text-[11px]">
                 {draftTurnoutSecs !== null && (
                   <span
-                    className={`font-mono-tabular rounded-full px-2.5 py-0.5 font-bold ${
+                    className={`font-mono-tabular rounded-[3px] px-2.5 py-0.5 font-bold ${
                       turnoutMet1710
                         ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                         : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
@@ -554,7 +554,7 @@ export function NerisIncidentsPage() {
                 )}
                 {draftResponseSecs !== null && (
                   <span
-                    className={`font-mono-tabular rounded-full px-2.5 py-0.5 font-bold ${
+                    className={`font-mono-tabular rounded-[3px] px-2.5 py-0.5 font-bold ${
                       responseMet1720
                         ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                         : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
@@ -766,7 +766,7 @@ export function NerisIncidentsPage() {
                       {typeInfo?.nerisGroup ?? inc.nerisTypeCode}
                     </span>
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                      className={`rounded-[3px] px-2 py-0.5 text-[10px] font-bold uppercase ${
                         inc.status === 'COMPLETED' || inc.status === 'FINALIZED'
                           ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                           : inc.status === 'ACTIVE'

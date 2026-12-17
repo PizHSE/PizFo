@@ -25,6 +25,7 @@ import {
   saveWorkOrder,
 } from '../db/database';
 import { useAppContext } from '../context/AppContext';
+import { MetricRail } from '../components/ui/MetricRail';
 import { dispatchNotification } from '../services/notificationService';
 import type {
   EquipmentAsset,
@@ -557,7 +558,7 @@ export function MaintenancePage() {
           <ShieldCheck className="h-4 w-4" />
           NFPA Equipment PM &amp; EOL ({visibleAssets.length})
           {overdueAssetsCount > 0 && (
-            <span className="font-mono-tabular rounded-full bg-rose-600 px-1.5 py-0.2 text-[10px] font-black text-white">
+            <span className="font-mono-tabular rounded-[3px] bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
               {overdueAssetsCount}
             </span>
           )}
@@ -720,11 +721,11 @@ export function MaintenancePage() {
                       <span className="font-mono-tabular rounded bg-[#E7EFF4] px-2 py-0.5 text-xs font-black text-[#182633] dark:bg-[#121D27] dark:text-amber-400">
                         {rig?.unitDesignator ?? wo.apparatusId}
                       </span>
-                      <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${STATUS_BADGES[wo.status]}`}>
+                      <span className={`rounded-[3px] border px-2 py-0.5 text-[10px] font-bold uppercase ${STATUS_BADGES[wo.status]}`}>
                         {wo.status.replace('_', ' ')}
                       </span>
                       {wo.priority === 'CRITICAL_OOS' && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-bold uppercase text-white">
+                        <span className="inline-flex items-center gap-1 rounded-[3px] bg-rose-600 px-2 py-0.5 font-mono-tabular text-[10px] font-bold uppercase text-white">
                           <AlertOctagon className="h-3 w-3" /> Critical OOS
                         </span>
                       )}
@@ -1115,7 +1116,7 @@ export function MaintenancePage() {
                         </span>
                       )}
                       <span
-                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase ${
+                        className={`rounded-[3px] px-2.5 py-0.5 text-[10px] font-black uppercase ${
                           check.level === 'OVERDUE'
                             ? 'bg-rose-600 text-white'
                             : check.level === 'DUE_SOON'
@@ -1441,33 +1442,28 @@ export function MaintenancePage() {
       {/* ==================== TAB 4: NFPA 1962 HOSE TESTING WORKSHEET ==================== */}
       {activeTab === 'HOSE_TESTING' && (
         <div className="space-y-5">
-          {/* Summary Strip */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-xl border border-[#C6D4DE] bg-white p-4 dark:border-[#263B4D] dark:bg-[#182633]">
-              <div className="text-[11px] font-bold uppercase text-slate-500">Sections Tested</div>
-              <div className="font-mono-tabular mt-1 text-2xl font-black text-[#0F172A] dark:text-white">
-                {visibleHoseTests.length}
-              </div>
-            </div>
-            <div className="rounded-xl border border-[#C6D4DE] bg-white p-4 dark:border-[#263B4D] dark:bg-[#182633]">
-              <div className="text-[11px] font-bold uppercase text-slate-500">Total Footage</div>
-              <div className="font-mono-tabular mt-1 text-2xl font-black text-sky-600 dark:text-sky-400">
-                {visibleHoseTests.reduce((s, h) => s + h.lengthFt, 0).toLocaleString()} ft
-              </div>
-            </div>
-            <div className="rounded-xl border border-[#C6D4DE] bg-white p-4 dark:border-[#263B4D] dark:bg-[#182633]">
-              <div className="text-[11px] font-bold uppercase text-emerald-600">Passed</div>
-              <div className="font-mono-tabular mt-1 text-2xl font-black text-emerald-600 dark:text-emerald-400">
-                {visibleHoseTests.filter((h) => h.result === 'PASS').length}
-              </div>
-            </div>
-            <div className="rounded-xl border border-[#C6D4DE] bg-white p-4 dark:border-[#263B4D] dark:bg-[#182633]">
-              <div className="text-[11px] font-bold uppercase text-rose-600">Failed / OOS</div>
-              <div className="font-mono-tabular mt-1 text-2xl font-black text-rose-600 dark:text-rose-400">
-                {visibleHoseTests.filter((h) => h.result === 'FAIL').length}
-              </div>
-            </div>
-          </div>
+          {/* Unified Architectural Metric Rail */}
+          <MetricRail
+            items={[
+              { label: 'Sections Tested', value: visibleHoseTests.length, unit: 'Sections' },
+              {
+                label: 'Total Footage Tested',
+                value: visibleHoseTests.reduce((s, h) => s + h.lengthFt, 0).toLocaleString(),
+                unit: 'ft',
+                tone: 'sky',
+              },
+              {
+                label: 'Passed (NFPA 1962)',
+                value: visibleHoseTests.filter((h) => h.result === 'PASS').length,
+                tone: 'emerald',
+              },
+              {
+                label: 'Failed / Out of Service',
+                value: visibleHoseTests.filter((h) => h.result === 'FAIL').length,
+                tone: visibleHoseTests.some((h) => h.result === 'FAIL') ? 'crimson' : 'default',
+              },
+            ]}
+          />
 
           {showHoseForm && hoseDraft && (
             <form
@@ -1636,7 +1632,7 @@ export function MaintenancePage() {
                     <td className="font-mono-tabular px-3 py-3">{h.testDate}</td>
                     <td className="px-3 py-3">
                       <span
-                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase ${
+                        className={`rounded-[3px] px-2.5 py-0.5 text-[10px] font-black uppercase ${
                           h.result === 'PASS'
                             ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                             : 'bg-rose-600 text-white'
