@@ -11,6 +11,7 @@ import {
   Droplets,
   ExternalLink,
   FilePlus2,
+  FileText,
   Flame,
   KeyRound,
   LocateFixed,
@@ -1010,6 +1011,50 @@ export function ActiveResponsePage() {
                   <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-[11px] leading-relaxed text-slate-800 dark:text-slate-200">
                     <strong>Tactical Approach:</strong> {matchedPreplan.tacticalNotes}
                   </p>
+                )}
+
+                {(matchedPreplan.attachments ?? []).length > 0 && (
+                  <div className="space-y-1.5 rounded-[4px] border border-[#C6D4DE] bg-[#F4F6F8] p-2.5 dark:border-[#263B4D] dark:bg-[#121D27]">
+                    <div className="font-mono-tabular text-[10px] font-bold uppercase tracking-wider text-[#334E61] dark:text-[#8FB5C9]">
+                      Attached ERPs &amp; Site Docs ({matchedPreplan.attachments!.length})
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {matchedPreplan.attachments!.map((att) => (
+                        <button
+                          key={att.id}
+                          type="button"
+                          onClick={() => {
+                            try {
+                              const [header, b64] = att.dataUrl.split(',');
+                              const mime =
+                                att.mimeType ||
+                                header.match(/data:(.*?);/)?.[1] ||
+                                'application/octet-stream';
+                              const binary = atob(b64 ?? '');
+                              const bytes = new Uint8Array(binary.length);
+                              for (let i = 0; i < binary.length; i += 1) {
+                                bytes[i] = binary.charCodeAt(i);
+                              }
+                              const blob = new Blob([bytes], { type: mime });
+                              const url = URL.createObjectURL(blob);
+                              window.open(url, '_blank', 'noopener,noreferrer');
+                              setTimeout(() => URL.revokeObjectURL(url), 60_000);
+                            } catch {
+                              const a = document.createElement('a');
+                              a.href = att.dataUrl;
+                              a.download = att.fileName;
+                              a.click();
+                            }
+                          }}
+                          className="inline-flex items-center gap-1 rounded-[3px] border border-[#C6D4DE] bg-white px-2 py-1 text-[11px] font-bold text-[#0F172A] hover:border-[#C81E1E] dark:border-[#334E61] dark:bg-[#182633] dark:text-white"
+                        >
+                          <FileText className="h-3 w-3 text-[#C81E1E] dark:text-amber-400" />
+                          <span className="max-w-[160px] truncate">{att.fileName}</span>
+                          <ExternalLink className="h-3 w-3 opacity-70" />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 )}
               </div>
             ) : (

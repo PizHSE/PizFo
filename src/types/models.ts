@@ -447,6 +447,26 @@ export interface PreplanMeasurement {
   distanceFeet: number;
 }
 
+export type PreplanAttachmentCategory =
+  | 'ERP'
+  | 'BESS_UL9540A'
+  | 'SDS_TIER2'
+  | 'FLOORPLAN'
+  | 'PHOTO'
+  | 'OTHER';
+
+export interface PreplanAttachment {
+  id: string;
+  fileName: string;
+  category: PreplanAttachmentCategory;
+  mimeType: string;
+  sizeBytes: number;
+  dataUrl: string;
+  uploadedAt: string;
+  uploadedBy?: string;
+  notes?: string;
+}
+
 export interface TacticalPreplan {
   id: string;
   stationId: string;
@@ -472,6 +492,7 @@ export interface TacticalPreplan {
   hazards: string[];
   tacticalNotes: string;
   surveyAnswers?: Record<string, boolean>;
+  attachments?: PreplanAttachment[];
   photoDataUrl?: string;
   mapPins?: PreplanMapPin[];
   mapShapes?: PreplanMapShape[];

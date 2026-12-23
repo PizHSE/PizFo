@@ -6,14 +6,18 @@ import {
   CheckCircle2,
   DownloadCloud,
   Droplets,
+  ExternalLink,
+  FileText,
   Flame,
   KeyRound,
   Map as MapIcon,
   MapPinned,
+  Paperclip,
   Plus,
   Search,
   ShieldCheck,
   Trash2,
+  Upload,
   Zap,
 } from 'lucide-react';
 import { PreplanMapEditor } from '../components/preplans/PreplanMapEditor';
@@ -38,8 +42,52 @@ import {
   type Hydrant,
   type Nfpa291Color,
   type OccupancyType,
+  type PreplanAttachment,
+  type PreplanAttachmentCategory,
   type TacticalPreplan,
 } from '../types/models';
+
+const ATTACHMENT_CATEGORY_LABELS: Record<PreplanAttachmentCategory, string> = {
+  ERP: 'Emergency Response Plan (ERP)',
+  BESS_UL9540A: 'BESS / UL 9540A Guide',
+  SDS_TIER2: 'Tier II SDS / HazMat',
+  FLOORPLAN: 'Site / Floor Plan',
+  PHOTO: 'Site Photo',
+  OTHER: 'Other Document',
+};
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function openAttachmentOffline(att: PreplanAttachment) {
+  try {
+    const [header, b64] = att.dataUrl.split(',');
+    const mime = att.mimeType || header.match(/data:(.*?);/)?.[1] || 'application/octet-stream';
+    const binary = atob(b64 ?? '');
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    const blob = new Blob([bytes], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const win = window.open(url, '_blank', 'noopener,noreferrer');
+    if (!win) {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = att.fileName;
+      a.click();
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  } catch {
+    const a = document.createElement('a');
+    a.href = att.dataUrl;
+    a.download = att.fileName;
+    a.click();
+  }
+}
 
 const NFPA_291_STYLE: Record<
   Nfpa291Color,
@@ -70,7 +118,7 @@ const NFPA_291_STYLE: Record<
 const OFFLINE_PACK_KEY = 'pizfo_offline_pack_meta_v1';
 
 export function TacticalPreplansPage() {
-  const { activeStationId } = useAppContext();
+  const { activeStationId, activeMember } = useAppContext();
 
   const stations = useLiveQuery(() => db.stations.orderBy('stationNumber').toArray(), []) ?? [];
   const allPreplans =
@@ -86,6 +134,9 @@ export function TacticalPreplansPage() {
   const [preplanDraft, setPreplanDraft] = useState<TacticalPreplan | null>(null);
   const [hydrantDraft, setHydrantDraft] = useState<Hydrant | null>(null);
   const [hazardInput, setHazardInput] = useState('');
+  const [attCategory, setAttCategory] = useState<PreplanAttachmentCategory>('ERP');
+  const [attNotes, setAttNotes] = useState('');
+  const [attError, setAttError] = useState<string | null>(null);
 
   const [downloadingPack, setDownloadingPack] = useState(false);
   const [packMeta, setPackMeta] = useState<{
@@ -248,6 +299,48 @@ export function TacticalPreplansPage() {
     if (openMapAfter) {
       setActiveMapPreplanId(savedId);
     }
+  };
+
+  const handleAttachmentUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setAttError(null);
+    const file = e.target.files?.[0];
+    if (!file || !preplanDraft) return;
+    // 8 MB guardrail for offline IndexedDB reliability
+    if (file.size > 8 * 1024 * 1024) {
+      setAttError('File exceeds 8 MB offline IndexedDB limit. Please compress or split the PDF.');
+      e.target.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+      if (!dataUrl) return;
+      const nextAtt: PreplanAttachment = {
+        id: generateId('att'),
+        fileName: file.name,
+        category: attCategory,
+        mimeType: file.type || 'application/octet-stream',
+        sizeBytes: file.size,
+        dataUrl,
+        uploadedAt: new Date().toISOString(),
+        uploadedBy: activeMember
+          ? `${activeMember.firstName} ${activeMember.lastName}`
+          : 'Station Crew',
+        notes: attNotes.trim() || undefined,
+      };
+      setPreplanDraft((cur) =>
+        cur ? { ...cur, attachments: [...(cur.attachments ?? []), nextAtt] } : cur
+      );
+      setAttNotes('');
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const removeDraftAttachment = (attId: string) => {
+    setPreplanDraft((cur) =>
+      cur ? { ...cur, attachments: (cur.attachments ?? []).filter((a) => a.id !== attId) } : cur
+    );
   };
 
   const handleSavePreplan = async (e: React.FormEvent) => {
@@ -638,6 +731,123 @@ export function TacticalPreplansPage() {
             </div>
           </div>
 
+          {/* ==================== ATTACHMENTS (ERPs, BESS UL 9540A, SDS, FLOORPLANS) ==================== */}
+          <div className="space-y-3 rounded-[4px] border border-[#C6D4DE] bg-[#F8FAFC] p-4 dark:border-[#263B4D] dark:bg-[#121D27]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2 dark:border-[#263B4D]">
+              <div>
+                <h4 className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-[#0F172A] dark:text-white">
+                  <Paperclip className="h-4 w-4 text-[#C81E1E] dark:text-amber-400" />
+                  Pre-Plan Attachments &amp; Turnkey ERPs (Offline IndexedDB)
+                </h4>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Attach BESS Emergency Response Plans (ERPs), UL 9540A guides, Tier II SDS packets, or site floorplans for instant offline tablet access en route.
+                </p>
+              </div>
+              <span className="font-mono-tabular rounded-[3px] border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-bold text-slate-700 dark:border-[#334E61] dark:bg-[#182633] dark:text-slate-200">
+                {(preplanDraft.attachments ?? []).length} Attached
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
+              <div className="sm:col-span-4">
+                <label className="mb-1 block text-[10px] font-bold uppercase text-slate-500">
+                  Document Type
+                </label>
+                <select
+                  value={attCategory}
+                  onChange={(e) => setAttCategory(e.target.value as PreplanAttachmentCategory)}
+                  className="w-full rounded-[4px] border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold dark:border-[#334E61] dark:bg-[#182633]"
+                >
+                  {(Object.keys(ATTACHMENT_CATEGORY_LABELS) as PreplanAttachmentCategory[]).map((k) => (
+                    <option key={k} value={k}>
+                      {ATTACHMENT_CATEGORY_LABELS[k]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="sm:col-span-5">
+                <label className="mb-1 block text-[10px] font-bold uppercase text-slate-500">
+                  Short Note / Revision (Optional)
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g., BESS Thermal Runaway ERP Rev 3, Turnkey Site Map..."
+                  value={attNotes}
+                  onChange={(e) => setAttNotes(e.target.value)}
+                  className="w-full rounded-[4px] border border-slate-300 bg-white px-2.5 py-2 text-xs dark:border-[#334E61] dark:bg-[#182633]"
+                />
+              </div>
+              <div className="flex items-end sm:col-span-3">
+                <label className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-[4px] border border-[#334E61] bg-[#182633] px-3 py-2 text-xs font-bold text-white hover:bg-[#334E61] dark:border-amber-500/50 dark:bg-amber-500 dark:text-slate-950">
+                  <Upload className="h-3.5 w-3.5" />
+                  Attach File
+                  <input
+                    type="file"
+                    accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp,.txt,.csv"
+                    onChange={handleAttachmentUpload}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+            </div>
+
+            {attError && (
+              <p className="rounded-[4px] border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-bold text-rose-700 dark:text-rose-300">
+                {attError}
+              </p>
+            )}
+
+            {(preplanDraft.attachments ?? []).length > 0 && (
+              <div className="space-y-1.5">
+                {(preplanDraft.attachments ?? []).map((att) => (
+                  <div
+                    key={att.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-[4px] border border-slate-200 bg-white px-3 py-2 text-xs dark:border-[#263B4D] dark:bg-[#182633]"
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      <FileText className="h-4 w-4 shrink-0 text-[#C81E1E] dark:text-amber-400" />
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="truncate font-bold text-[#0F172A] dark:text-white">
+                            {att.fileName}
+                          </span>
+                          <span className="rounded-[3px] border border-slate-300 bg-slate-100 px-1.5 py-0.5 font-mono-tabular text-[10px] font-bold uppercase text-slate-700 dark:border-[#334E61] dark:bg-[#121D27] dark:text-[#8FB5C9]">
+                            {ATTACHMENT_CATEGORY_LABELS[att.category]}
+                          </span>
+                          <span className="font-mono-tabular text-[10px] text-slate-500">
+                            {formatFileSize(att.sizeBytes)}
+                          </span>
+                        </div>
+                        {att.notes && (
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                            {att.notes}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => openAttachmentOffline(att)}
+                        className="inline-flex items-center gap-1 rounded-[3px] border border-slate-300 px-2 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100 dark:border-[#334E61] dark:text-slate-200 dark:hover:bg-[#121D27]"
+                      >
+                        <ExternalLink className="h-3 w-3" /> Open
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeDraftAttachment(att.id)}
+                        className="rounded-[3px] p-1 text-slate-400 hover:bg-rose-500/15 hover:text-rose-500"
+                        title="Remove attachment"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
           <div className="flex flex-wrap justify-end gap-2">
             <button
               type="button"
@@ -959,6 +1169,33 @@ export function TacticalPreplansPage() {
                     </strong>
                     {p.tacticalNotes}
                   </p>
+                )}
+
+                {(p.attachments ?? []).length > 0 && (
+                  <div className="rounded-[4px] border border-[#C6D4DE] bg-[#F8FAFC] p-3 dark:border-[#263B4D] dark:bg-[#121D27]">
+                    <div className="mb-1.5 flex items-center gap-1.5 font-mono-tabular text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#8FB5C9]">
+                      <Paperclip className="h-3 w-3" />
+                      Attached ERPs &amp; Pre-Plan Docs ({p.attachments!.length})
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {p.attachments!.map((att) => (
+                        <button
+                          key={att.id}
+                          type="button"
+                          onClick={() => openAttachmentOffline(att)}
+                          className="inline-flex items-center gap-1.5 rounded-[3px] border border-[#C6D4DE] bg-white px-2.5 py-1 text-[11px] font-bold text-[#0F172A] hover:border-[#C81E1E] hover:text-[#C81E1E] dark:border-[#334E61] dark:bg-[#182633] dark:text-slate-100 dark:hover:border-amber-400 dark:hover:text-amber-300"
+                          title={att.notes ? `${att.fileName} — ${att.notes}` : att.fileName}
+                        >
+                          <FileText className="h-3.5 w-3.5 shrink-0 text-[#C81E1E] dark:text-amber-400" />
+                          <span className="max-w-[180px] truncate">{att.fileName}</span>
+                          <span className="font-mono-tabular text-[9px] uppercase text-slate-500">
+                            ({att.category.replace('_', ' ')})
+                          </span>
+                          <ExternalLink className="h-3 w-3 shrink-0 opacity-70" />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 )}
               </div>
 
