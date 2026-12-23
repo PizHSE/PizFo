@@ -416,7 +416,10 @@ export type PreplanPinType =
   | 'UTILITY_SHUTOFF'
   | 'ROOF_ACCESS'
   | 'STAGING'
-  | 'COLLAPSE_ZONE';
+  | 'COLLAPSE_ZONE'
+  | 'SOLAR_BESS'
+  | 'BASEMENT_ACCESS'
+  | 'LIFE_SAFETY';
 
 export interface PreplanMapPin {
   id: string;
@@ -468,6 +471,7 @@ export interface TacticalPreplan {
   tier2HazmatNotes?: string;
   hazards: string[];
   tacticalNotes: string;
+  surveyAnswers?: Record<string, boolean>;
   photoDataUrl?: string;
   mapPins?: PreplanMapPin[];
   mapShapes?: PreplanMapShape[];

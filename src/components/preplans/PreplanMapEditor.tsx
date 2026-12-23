@@ -2,8 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {
+  AlertTriangle,
   Check,
+  CheckCircle2,
   Circle,
+  Crosshair,
   MapPin,
   MousePointer2,
   Pentagon,
@@ -12,6 +15,11 @@ import {
   Undo2,
   X,
 } from 'lucide-react';
+import {
+  getTriggeredSurveyQuestions,
+  isSurveyHazardMarkedOnMap,
+  type PreplanSurveyQuestion,
+} from '../../config/preplanSurvey';
 import { generateId, savePreplan } from '../../db/database';
 import { useAppContext } from '../../context/AppContext';
 import {
@@ -42,6 +50,9 @@ export const PREPLAN_PIN_META: Record<
   ROOF_ACCESS: { label: 'Roof / Ladder Access', short: 'ROOF', color: '#334E61' },
   STAGING: { label: 'Apparatus Staging', short: 'STG', color: '#059669' },
   COLLAPSE_ZONE: { label: 'Collapse Hazard', short: 'CLPS', color: '#991B1B' },
+  SOLAR_BESS: { label: 'Solar PV / BESS', short: 'PV', color: '#CA8A04' },
+  BASEMENT_ACCESS: { label: 'Basement Access', short: 'BSMT', color: '#7C3AED' },
+  LIFE_SAFETY: { label: 'Life Safety / Refuge', short: 'LIFE', color: '#2563EB' },
 };
 
 const SHAPE_COLORS = [
@@ -59,7 +70,7 @@ const HYDRANT_HEX: Record<Nfpa291Color, string> = {
   RED: '#DC2626',
 };
 
-type MapTool = 'INSPECT' | 'PIN' | 'POLYGON' | 'CIRCLE' | 'MEASURE';
+type MapTool = 'INSPECT' | 'PIN' | 'POLYGON' | 'CIRCLE' | 'MEASURE' | 'SET_CENTER';
 
 function makePinIcon(color: string, short: string, border = '#FFFFFF'): L.DivIcon {
   return L.divIcon({
@@ -185,7 +196,14 @@ export function PreplanMapEditor({ preplan, hydrants, onClose }: PreplanMapEdito
       const lat = Number(e.latlng.lat.toFixed(6));
       const lng = Number(e.latlng.lng.toFixed(6));
 
-      if (tool === 'PIN') {
+      if (tool === 'SET_CENTER') {
+        void savePreplan({
+          ...preplan,
+          lat,
+          lng,
+        });
+        setTool('INSPECT');
+      } else if (tool === 'PIN') {
         const meta = PREPLAN_PIN_META[pinType];
         const nextPin: PreplanMapPin = {
           id: generateId('pp'),
@@ -383,6 +401,32 @@ export function PreplanMapEditor({ preplan, hydrants, onClose }: PreplanMapEdito
   const removeMeasurement = (id: string) =>
     void savePreplan({ ...preplan, mapMeasurements: measurements.filter((m) => m.id !== id) });
 
+  const triggeredQuestions = getTriggeredSurveyQuestions(preplan.surveyAnswers);
+  const markedTriggeredCount = triggeredQuestions.filter((q) =>
+    isSurveyHazardMarkedOnMap(q, preplan)
+  ).length;
+
+  const armHazardTool = (q: PreplanSurveyQuestion) => {
+    setDraftPoints([]);
+    if (q.mapAction.tool === 'PIN' && q.mapAction.pinType) {
+      setTool('PIN');
+      setPinType(q.mapAction.pinType);
+      setPinLabel(q.mapAction.defaultLabel);
+    } else if (q.mapAction.tool === 'POLYGON') {
+      setTool('POLYGON');
+      setShapeColor(q.mapAction.shapeColor ?? '#DC2626');
+      setShapeLabel(q.mapAction.defaultLabel);
+    } else if (q.mapAction.tool === 'CIRCLE') {
+      setTool('CIRCLE');
+      setShapeColor(q.mapAction.shapeColor ?? '#D97706');
+      setCircleRadiusFeet(q.mapAction.circleRadiusFeet ?? 150);
+      setShapeLabel(q.mapAction.defaultLabel);
+    } else if (q.mapAction.tool === 'MEASURE') {
+      setTool('MEASURE');
+      setMeasureLabel(q.mapAction.defaultLabel);
+    }
+  };
+
   return (
     <div className="space-y-4 rounded-2xl border-2 border-[#334E61] bg-white p-4 shadow-md dark:border-[#4A7C9B] dark:bg-[#182633]">
       {/* Header */}
@@ -424,6 +468,51 @@ export function PreplanMapEditor({ preplan, hydrants, onClose }: PreplanMapEdito
         </div>
       </div>
 
+      {/* Triggered Pre-Plan Hazards to Mark on Map */}
+      {triggeredQuestions.length > 0 && (
+        <div className="rounded-[4px] border border-amber-500/40 bg-amber-50/70 p-3 dark:border-amber-500/30 dark:bg-amber-950/20">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-amber-900 dark:text-amber-300">
+              <AlertTriangle className="h-3.5 w-3.5 text-[#C81E1E] dark:text-amber-400" />
+              <span>Triggered Hazards to Mark on Map</span>
+              <span className="font-mono-tabular rounded-[3px] border border-amber-500/40 bg-white px-1.5 py-0.5 text-[10px] font-bold text-[#0F172A] dark:bg-[#121D27] dark:text-amber-300">
+                {markedTriggeredCount} / {triggeredQuestions.length} Marked
+              </span>
+            </div>
+            <span className="text-[11px] text-slate-600 dark:text-slate-300">
+              Click any triggered hazard below to auto-arm its map markup tool
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {triggeredQuestions.map((q) => {
+              const marked = isSurveyHazardMarkedOnMap(q, preplan);
+              return (
+                <button
+                  key={q.id}
+                  type="button"
+                  onClick={() => armHazardTool(q)}
+                  className={`inline-flex items-center gap-1.5 rounded-[3px] border px-2.5 py-1 text-[11px] font-bold transition ${
+                    marked
+                      ? 'border-emerald-400 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300'
+                      : q.severity === 'CRITICAL'
+                      ? 'border-rose-400 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-500/50 dark:bg-rose-500/15 dark:text-rose-200'
+                      : 'border-amber-400 bg-white text-amber-900 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-[#121D27] dark:text-amber-200'
+                  }`}
+                  title={q.hazardTag}
+                >
+                  {marked ? (
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                  ) : (
+                    <AlertTriangle className="h-3 w-3 shrink-0" />
+                  )}
+                  <span>{q.mapAction.actionLabel}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Mode Toolbar */}
       <div className="flex flex-wrap items-center gap-1.5">
         {(
@@ -433,6 +522,7 @@ export function PreplanMapEditor({ preplan, hydrants, onClose }: PreplanMapEdito
             { id: 'POLYGON', label: 'Draw Area Polygon', icon: Pentagon },
             { id: 'CIRCLE', label: 'Draw Circle Zone', icon: Circle },
             { id: 'MEASURE', label: 'Measure Distance', icon: Ruler },
+            { id: 'SET_CENTER', label: 'Set Building Center', icon: Crosshair },
           ] as const
         ).map((t) => {
           const Icon = t.icon;
@@ -457,6 +547,17 @@ export function PreplanMapEditor({ preplan, hydrants, onClose }: PreplanMapEdito
           );
         })}
       </div>
+
+      {tool === 'SET_CENTER' && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[4px] border border-sky-500/40 bg-sky-500/10 p-3 text-xs font-bold text-sky-900 dark:text-sky-200">
+          <span>
+            Pan/zoom the satellite map to the target occupancy, then click directly on the building roof to save its GPS center coordinates.
+          </span>
+          <span className="font-mono-tabular text-[11px]">
+            Current: {centerLat.toFixed(5)}, {centerLng.toFixed(5)}
+          </span>
+        </div>
+      )}
 
       {/* Tool-Specific Controls */}
       {tool === 'PIN' && (

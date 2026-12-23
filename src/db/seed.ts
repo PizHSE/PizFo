@@ -879,6 +879,15 @@ export function buildDemoSeedData(): {
       hazards: ['Bowstring Truss Roof', 'Sawdust Explosion Hazard', 'Propane Forklift Cylinders (Charlie)'],
       tacticalNotes:
         'No interior roof operations once fire involves truss space. Establish defensive master streams from Ladder 1 on Alpha/Bravo corner.',
+      surveyAnswers: {
+        lightweightTruss: true,
+        hazmatTier2: true,
+        highPiledStorage: true,
+        sprinklerStandpipe: true,
+        firePumpRiser: true,
+        knoxBoxSecurity: true,
+        utilityGasElec: true,
+      },
       mapPins: [
         { id: 'pp-1', iconType: 'FDC', label: 'Alpha/Bravo Siamese FDC', lat: 44.9672, lng: -89.6188, notes: '2.5" Siamese' },
         { id: 'pp-2', iconType: 'KNOX_BOX', label: 'Main Office Knox Box', lat: 44.9676, lng: -89.6181, notes: '5 ft right of Alpha door' },
@@ -949,6 +958,15 @@ export function buildDemoSeedData(): {
       hazards: ['High Occupant Load (480 students)', 'Bus Loop Apparatus Clearance', 'Solar PV Array on South Wing Roof'],
       tacticalNotes:
         'Stage Rescue 2 on bus loop; keep west lane clear for Ladder 1 aerial access to second-floor classrooms. Rally point is north athletic field.',
+      surveyAnswers: {
+        lightweightTruss: true,
+        solarPvBess: true,
+        sprinklerStandpipe: true,
+        firePumpRiser: true,
+        knoxBoxSecurity: true,
+        utilityGasElec: true,
+        lifeSafetyOccupancy: true,
+      },
       mapPins: [
         { id: 'pp-5', iconType: 'FDC', label: 'Bus Loop Island FDC', lat: 44.9646, lng: -89.6708, notes: 'Red strobe mounted above' },
         { id: 'pp-6', iconType: 'STAGING', label: 'Ladder 1 Aerial Setup Pad', lat: 44.9650, lng: -89.6719, notes: 'Keep west lane clear' },
@@ -1593,6 +1611,19 @@ export async function seedIfEmpty(): Promise<boolean> {
         const cur = await db.incidents.get(inc.id);
         if (!cur) {
           await db.incidents.put(inc);
+        }
+      }
+    });
+  }
+
+  // Backfill NFPA 1620 surveyAnswers on seeded demo preplans if missing
+  const pre01 = await db.preplans.get('pre-01');
+  if (pre01 && !pre01.surveyAnswers) {
+    await db.transaction('rw', [db.preplans], async () => {
+      for (const p of seed.preplans) {
+        const cur = await db.preplans.get(p.id);
+        if (cur && !cur.surveyAnswers && p.surveyAnswers) {
+          await db.preplans.put({ ...cur, surveyAnswers: p.surveyAnswers });
         }
       }
     });
