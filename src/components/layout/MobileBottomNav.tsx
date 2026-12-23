@@ -1,7 +1,10 @@
 import { NavLink } from 'react-router-dom';
 import { CORE_NAV_ITEMS, PLUGIN_MODULE_SLOTS } from '../../config/modules';
+import { useI18n } from '../../i18n/I18nContext';
+import type { TranslationKey } from '../../i18n/translations';
 
 export function MobileBottomNav() {
+  const { t } = useI18n();
   const mobileItems = [...CORE_NAV_ITEMS, PLUGIN_MODULE_SLOTS[0], PLUGIN_MODULE_SLOTS[2]];
 
   return (
@@ -22,7 +25,7 @@ export function MobileBottomNav() {
             }
           >
             <Icon className="h-5 w-5" />
-            <span>{item.shortLabel}</span>
+            <span>{t(`nav.${item.id}.short` as TranslationKey)}</span>
           </NavLink>
         );
       })}

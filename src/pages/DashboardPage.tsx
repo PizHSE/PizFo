@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { db, saveApparatus } from '../db/database';
 import { useAppContext } from '../context/AppContext';
+import { useI18n } from '../i18n/I18nContext';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { MetricRail } from '../components/ui/MetricRail';
 import { PLUGIN_MODULE_SLOTS } from '../config/modules';
@@ -39,6 +40,7 @@ const STATUS_OPTIONS: { value: ApparatusStatus; label: string; short: string; ac
 ];
 
 export function DashboardPage() {
+  const { t } = useI18n();
   const {
     activeStationId,
     canManageFleet,
@@ -145,10 +147,10 @@ export function DashboardPage() {
         <div>
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#C81E1E] dark:text-amber-400">
             <Gauge className="h-4 w-4" />
-            <span>Station Readiness Overview</span>
+            <span>{t('dash.eyebrow')}</span>
           </div>
           <h2 className="mt-1 text-2xl font-black tracking-tight text-[#0F172A] dark:text-white">
-            Command Dashboard
+            {t('dash.title')}
           </h2>
         </div>
 
@@ -177,25 +179,25 @@ export function DashboardPage() {
       <MetricRail
         items={[
           {
-            label: 'Front-Line Apparatus',
+            label: t('dash.kpi.frontLine'),
             value: `${frontLineInService}/${frontLineRigs.length}`,
-            unit: 'In Service',
+            unit: t('dash.kpi.inService'),
             tone: frontLineOos > 0 ? 'crimson' : frontLineLimited > 0 ? 'amber' : 'emerald',
-            subtext: `${frontLineLimited} Limited • ${frontLineOos} Out of Service`,
+            subtext: `${frontLineLimited} ${t('status.LIMITED_SERVICE')} • ${frontLineOos} ${t('status.OUT_OF_SERVICE')}`,
           },
           {
-            label: 'Active Station Staffing',
+            label: t('dash.kpi.staffing'),
             value: `${onDutyCount}/${minStaffingTotal}`,
-            unit: staffingMet ? 'Min Met' : 'Below Min',
+            unit: staffingMet ? t('dash.kpi.onDuty') : 'Below Min',
             tone: staffingMet ? 'emerald' : 'amber',
             subtext: `${filteredMembers.length} active crew across ${filteredStations.length} ${
               filteredStations.length === 1 ? 'station' : 'stations'
             }`,
           },
           {
-            label: 'Open Deficiencies',
+            label: t('dash.kpi.deficiencies'),
             value: totalDeficiencies,
-            unit: 'Work Orders',
+            unit: t('dash.kpi.workOrders'),
             tone: totalDeficiencies > 0 ? 'amber' : 'emerald',
             subtext:
               rigsWithDeficiencies === 0
@@ -203,16 +205,16 @@ export function DashboardPage() {
                 : `Logged across ${rigsWithDeficiencies} ${rigsWithDeficiencies === 1 ? 'unit' : 'units'}`,
           },
           {
-            label: 'Sync & Storage Health',
-            value: !isOnline ? 'Offline' : syncConfig.enabled ? 'Supabase' : 'IndexedDB',
-            unit: `${pendingOutboxCount} queued`,
+            label: t('dash.kpi.syncHealth'),
+            value: !isOnline ? t('topbar.offline') : syncConfig.enabled ? 'Supabase' : 'IndexedDB',
+            unit: `${pendingOutboxCount} ${t('dash.kpi.pendingQueue')}`,
             tone: 'sky',
             subtext: (
               <Link
                 to="/admin?tab=sync"
                 className="font-semibold text-[#C81E1E] hover:underline dark:text-amber-400"
               >
-                Backup / Sync Settings →
+                {t('nav.admin')} →
               </Link>
             ),
           },

@@ -1,4 +1,6 @@
 import type { ApparatusStatus } from '../../types/models';
+import { useI18n } from '../../i18n/I18nContext';
+import type { TranslationKey } from '../../i18n/translations';
 
 interface StatusBadgeProps {
   status: ApparatusStatus;
@@ -7,22 +9,22 @@ interface StatusBadgeProps {
 
 const STATUS_CONFIG: Record<
   ApparatusStatus,
-  { label: string; dot: string; classes: string }
+  { key: TranslationKey; dot: string; classes: string }
 > = {
   IN_SERVICE: {
-    label: 'In Service',
+    key: 'status.IN_SERVICE',
     dot: 'bg-emerald-600 dark:bg-emerald-400',
     classes:
       'bg-emerald-50 text-emerald-900 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-500/40',
   },
   LIMITED_SERVICE: {
-    label: 'Limited Service',
+    key: 'status.LIMITED_SERVICE',
     dot: 'bg-amber-600 dark:bg-amber-400',
     classes:
       'bg-amber-50 text-amber-900 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-500/40',
   },
   OUT_OF_SERVICE: {
-    label: 'Out of Service',
+    key: 'status.OUT_OF_SERVICE',
     dot: 'bg-[#C81E1E] dark:bg-rose-400',
     classes:
       'bg-rose-50 text-[#991B1B] border-rose-300 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-500/40',
@@ -30,6 +32,7 @@ const STATUS_CONFIG: Record<
 };
 
 export function StatusBadge({ status, size = 'md' }: StatusBadgeProps) {
+  const { t } = useI18n();
   const cfg = STATUS_CONFIG[status];
   return (
     <span
@@ -38,7 +41,7 @@ export function StatusBadge({ status, size = 'md' }: StatusBadgeProps) {
       } ${cfg.classes}`}
     >
       <span className={`h-1.5 w-1.5 rounded-full ${cfg.dot}`} />
-      {cfg.label}
+      {t(cfg.key)}
     </span>
   );
 }

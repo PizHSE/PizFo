@@ -3,10 +3,12 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Delete, KeyRound, ShieldCheck, UserCheck, X } from 'lucide-react';
 import { db } from '../../db/database';
 import { useAppContext } from '../../context/AppContext';
+import { useI18n } from '../../i18n/I18nContext';
 import type { Member } from '../../types/models';
 
 export function PinSwitcherModal() {
   const { pinModalOpen, setPinModalOpen, activeMember, setActiveMemberId } = useAppContext();
+  const { t } = useI18n();
   const members = useLiveQuery(() => db.members.orderBy('seniorityRank').toArray(), []) ?? [];
   const [pinInput, setPinInput] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -36,7 +38,7 @@ export function PinSwitcherModal() {
     } else if (matches.length > 1) {
       setMatchedMembers(matches);
     } else {
-      setError('No active crew member matches that 4-digit PIN.');
+      setError(t('pin.invalid'));
       setMatchedMembers([]);
     }
   };
@@ -94,10 +96,10 @@ export function PinSwitcherModal() {
             </div>
             <div>
               <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                Quick Crew PIN Switcher
+                {t('pin.title')}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Shared station tablet operator handoff
+                {t('pin.subtitle')}
               </p>
             </div>
           </div>

@@ -3,6 +3,8 @@ import { ChevronLeft, ChevronRight, Flame, ShieldCheck } from 'lucide-react';
 import { CORE_NAV_ITEMS, PLUGIN_MODULE_SLOTS } from '../../config/modules';
 import { PIZFO_BRAND } from '../../config/brand';
 import { useAppContext } from '../../context/AppContext';
+import { useI18n } from '../../i18n/I18nContext';
+import type { TranslationKey } from '../../i18n/translations';
 
 interface SidebarProps {
   collapsed: boolean;
@@ -17,6 +19,7 @@ function getInitials(first?: string, last?: string): string {
 
 export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
   const { activeMember, syncConfig, setPinModalOpen } = useAppContext();
+  const { t } = useI18n();
 
   return (
     <aside
@@ -72,18 +75,19 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
         <div>
           {!collapsed && (
             <div className="mb-1.5 px-2.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-slate-400">
-              Station Command
+              {t('nav.stationCommand')}
             </div>
           )}
           <div className="space-y-0.5">
             {CORE_NAV_ITEMS.map((item) => {
               const Icon = item.icon;
+              const label = t(`nav.${item.id}` as TranslationKey);
               return (
                 <NavLink
                   key={item.id}
                   to={item.path}
                   end={item.path === '/'}
-                  title={collapsed ? item.label : undefined}
+                  title={collapsed ? label : undefined}
                   className={({ isActive }) =>
                     `group flex items-center justify-between gap-2 rounded-[3px] border-l-2 px-2.5 py-2 text-[13px] font-medium transition-colors ${
                       isActive
@@ -94,7 +98,7 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
                 >
                   <span className="flex min-w-0 items-center gap-2.5">
                     <Icon className="h-4 w-4 shrink-0 text-[#8FB5C9] group-hover:text-white" />
-                    {!collapsed && <span className="truncate">{item.label}</span>}
+                    {!collapsed && <span className="truncate">{label}</span>}
                   </span>
                 </NavLink>
               );
@@ -107,10 +111,10 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
           {!collapsed ? (
             <div className="mb-1.5 flex items-center justify-between px-2.5">
               <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-slate-400">
-                Operations Modules
+                {t('nav.operationsModules')}
               </span>
               <span className="font-mono-tabular text-[9px] font-semibold uppercase tracking-wider text-amber-400/90">
-                9 Live
+                {t('nav.liveCount')}
               </span>
             </div>
           ) : (
@@ -120,11 +124,12 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
           <div className="space-y-0.5">
             {PLUGIN_MODULE_SLOTS.map((item) => {
               const Icon = item.icon;
+              const label = t(`nav.${item.id}` as TranslationKey);
               return (
                 <NavLink
                   key={item.id}
                   to={item.path}
-                  title={collapsed ? item.label : undefined}
+                  title={collapsed ? label : undefined}
                   className={({ isActive }) =>
                     `group flex items-center justify-between gap-2 rounded-[3px] border-l-2 px-2.5 py-2 text-[13px] font-medium transition-colors ${
                       isActive
@@ -135,7 +140,7 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
                 >
                   <span className="flex min-w-0 items-center gap-2.5">
                     <Icon className="h-4 w-4 shrink-0 text-[#8FB5C9]/85 group-hover:text-white" />
-                    {!collapsed && <span className="truncate">{item.label}</span>}
+                    {!collapsed && <span className="truncate">{label}</span>}
                   </span>
                   {!collapsed && (
                     <span
@@ -168,12 +173,12 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
               <div className="truncate text-xs font-semibold text-white">
                 {activeMember
                   ? `${activeMember.firstName} ${activeMember.lastName}`
-                  : 'Select Crew'}
+                  : t('topbar.selectCrew')}
               </div>
               <div className="truncate text-[10px] text-[#8FB5C9]">
                 {activeMember
                   ? `${activeMember.rank} • #${activeMember.badgeNumber}`
-                  : 'Tap to switch PIN'}
+                  : t('topbar.tapPin')}
               </div>
             </div>
           )}

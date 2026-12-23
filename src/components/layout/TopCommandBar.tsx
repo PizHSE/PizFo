@@ -5,6 +5,7 @@ import {
   Cloud,
   Database,
   Flame,
+  Globe,
   KeyRound,
   Moon,
   RefreshCw,
@@ -13,6 +14,8 @@ import {
 } from 'lucide-react';
 import { db } from '../../db/database';
 import { useAppContext } from '../../context/AppContext';
+import { useI18n } from '../../i18n/I18nContext';
+import { SUPPORTED_LOCALES, type SupportedLocale } from '../../i18n/translations';
 import { PIZFO_BRAND } from '../../config/brand';
 
 function formatMilitaryTime(date: Date): string {
@@ -36,6 +39,7 @@ export function TopCommandBar() {
     isSyncing,
     triggerSync,
   } = useAppContext();
+  const { preference, browserLocale, setPreference, t } = useI18n();
 
   const [clock, setClock] = useState(() => formatMilitaryTime(new Date()));
 
@@ -90,7 +94,9 @@ export function TopCommandBar() {
               onChange={(e) => setActiveStationId(e.target.value)}
               className="rounded-[4px] border border-[#B5C7D3] bg-white px-2.5 py-1 text-xs font-semibold text-[#0F172A] focus:border-[#4A7C9B] focus:outline-none dark:border-[#334E61] dark:bg-[#121D27] dark:text-slate-100"
             >
-              <option value="ALL">All Stations ({stations.length})</option>
+              <option value="ALL">
+                {t('topbar.allStations')} ({stations.length})
+              </option>
               {stations.map((stn) => (
                 <option key={stn.id} value={stn.id}>
                   {stn.name}
@@ -144,10 +150,10 @@ export function TopCommandBar() {
 
             <span className="hidden lg:inline">
               {!isOnline
-                ? 'Offline'
+                ? t('topbar.offline')
                 : isCloudEnabled
-                ? 'Cloud Synced'
-                : 'IndexedDB Local'}
+                ? t('topbar.cloudSynced')
+                : t('topbar.localIndexedDb')}
             </span>
 
             {pendingOutboxCount > 0 && (
@@ -157,21 +163,34 @@ export function TopCommandBar() {
             )}
           </button>
 
+          {/* Language Selector (Auto-detected from Browser + 10 Languages) */}
+          <div className="flex items-center gap-1 rounded-[4px] border border-[#B5C7D3] bg-white px-2 py-1 dark:border-[#334E61] dark:bg-[#121D27]">
+            <Globe className="h-3.5 w-3.5 shrink-0 text-[#4A7C9B] dark:text-[#8FB5C9]" />
+            <select
+              aria-label="Language"
+              value={preference}
+              onChange={(e) => setPreference(e.target.value as SupportedLocale | 'AUTO')}
+              title={`Language (${preference === 'AUTO' ? `Auto: ${browserLocale.toUpperCase()}` : preference.toUpperCase()})`}
+              className="bg-transparent font-mono-tabular text-[11px] font-bold text-[#0F172A] focus:outline-none dark:bg-[#121D27] dark:text-slate-100"
+            >
+              <option value="AUTO">
+                {t('topbar.languageAuto')} ({browserLocale.toUpperCase()})
+              </option>
+              {SUPPORTED_LOCALES.map((loc) => (
+                <option key={loc.code} value={loc.code}>
+                  {loc.shortCode} — {loc.nativeName}
+                </option>
+              ))}
+            </select>
+          </div>
+
           {/* Alpine Daylight / Night-Shift Tactical Dark Toggle */}
           <button
             type="button"
             onClick={toggleTheme}
             className="flex h-8 w-8 items-center justify-center rounded-[4px] border border-[#B5C7D3] bg-white text-[#1E2F3D] transition hover:bg-[#F2F6F9] dark:border-[#334E61] dark:bg-[#121D27] dark:text-amber-400 dark:hover:bg-[#182633]"
-            title={
-              theme === 'dark'
-                ? 'Switch to Cairn Alpine Daylight Mode'
-                : 'Switch to Night-Shift Tactical Dark Mode'
-            }
-            aria-label={
-              theme === 'dark'
-                ? 'Switch to Cairn Alpine Daylight Mode'
-                : 'Switch to Night-Shift Tactical Dark Mode'
-            }
+            title={theme === 'dark' ? t('topbar.switchToLight') : t('topbar.switchToDark')}
+            aria-label={theme === 'dark' ? t('topbar.switchToLight') : t('topbar.switchToDark')}
           >
             {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
@@ -181,17 +200,19 @@ export function TopCommandBar() {
             type="button"
             onClick={() => setPinModalOpen(true)}
             className="flex items-center gap-2 rounded-[4px] border border-[#C81E1E]/40 bg-white px-2.5 py-1 text-left transition hover:bg-[#FEF2F2] dark:border-[#DC2626]/50 dark:bg-[#121D27] dark:hover:bg-[#1E2F3D]"
-            title="Quick Crew PIN Switcher"
+            title={t('pin.title')}
           >
             <KeyRound className="h-4 w-4 shrink-0 text-[#C81E1E] dark:text-amber-400" />
             <div className="hidden leading-tight sm:block">
               <div className="max-w-[120px] truncate text-xs font-bold text-[#0F172A] dark:text-slate-100">
                 {activeMember
                   ? `${activeMember.rank.split(' ')[0]} ${activeMember.lastName}`
-                  : 'Switch Crew'}
+                  : t('topbar.switchCrew')}
               </div>
               <div className="font-mono-tabular text-[10px] font-semibold text-[#C81E1E] dark:text-amber-400">
-                {activeMember ? `#${activeMember.badgeNumber} • ${activeMember.role}` : 'PIN Switch'}
+                {activeMember
+                  ? `#${activeMember.badgeNumber} • ${activeMember.role}`
+                  : t('topbar.pinSwitch')}
               </div>
             </div>
           </button>
